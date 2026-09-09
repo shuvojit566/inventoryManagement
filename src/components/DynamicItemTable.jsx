@@ -281,8 +281,9 @@ export default function DynamicItemTable({
   }, [totals])
 
   return (
-    <div className="bg-white border rounded-lg shadow-sm overflow-visible">
-      <table className="w-full text-sm">
+    <div className="bg-white border rounded-lg shadow-sm overflow-hidden">
+      <div className="overflow-x-auto">
+      <table className="min-w-[760px] w-full text-sm">
         <thead>
           <tr className="bg-gradient-to-r from-slate-50 to-slate-100 border-b">
             <th className="px-3 py-3 text-left font-semibold text-gray-700">#</th>
@@ -312,6 +313,7 @@ export default function DynamicItemTable({
           ))}
         </tbody>
       </table>
+      </div>
       <div className="px-4 py-3 bg-gray-50 border-t flex items-center justify-between">
         <button
           className="text-sky-600 hover:text-sky-800 font-medium text-sm transition"

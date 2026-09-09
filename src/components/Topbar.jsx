@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Plus, Search, Clock, X, Package, Users, FileText, ShoppingCart, Receipt, LogOut } from 'lucide-react'
+import { Plus, Search, Clock, X, Package, Users, FileText, ShoppingCart, Receipt, LogOut, Menu } from 'lucide-react'
 import useStore from '../store/useStore'
 import { toNumber } from '../utils/math'
 
@@ -9,7 +9,7 @@ const includesQuery = (values, query) =>
     .filter(value => value !== undefined && value !== null)
     .some(value => String(value).toLowerCase().includes(query))
 
-export default function Topbar() {
+export default function Topbar({ onOpenMenu }) {
   const store = useStore()
   const currentUser = store.currentUser
   const location = useLocation()
@@ -144,25 +144,26 @@ export default function Topbar() {
   const showResults = isFocused && trimmedQuery.length > 0
 
   return (
-    <header className="flex items-center justify-between gap-4 p-4 border-b bg-white sticky top-0 z-10">
-      <div className="flex items-center gap-3">
+    <header className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b bg-white p-3 sm:p-4">
+      <button type="button" onClick={onOpenMenu} className="rounded-lg border border-slate-200 p-2 text-slate-700 lg:hidden" aria-label="Open navigation"><Menu className="h-5 w-5" /></button>
+      <div className="order-2 flex w-full gap-2 sm:order-none sm:w-auto sm:gap-3">
         <Link
           to="/sale/new"
-          className="flex items-center gap-2 px-4 py-2 bg-sky-600 text-white rounded-lg hover:bg-sky-700 font-medium text-sm transition"
+          className="flex flex-1 items-center justify-center gap-2 px-3 py-2 bg-sky-600 text-white rounded-lg hover:bg-sky-700 font-medium text-sm transition sm:flex-none sm:px-4"
         >
           <Plus className="w-4 h-4" />
           New Sale
         </Link>
         <Link
           to="/items"
-          className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-medium text-sm transition"
+          className="flex flex-1 items-center justify-center gap-2 px-3 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-medium text-sm transition sm:flex-none sm:px-4"
         >
           <Plus className="w-4 h-4" />
           Manage Items
         </Link>
       </div>
 
-      <div className="relative flex-1 max-w-2xl">
+      <div className="relative order-3 w-full flex-1 lg:order-none lg:w-auto lg:max-w-2xl">
         <div className="flex items-center gap-2 px-3 py-2 border rounded-lg bg-gray-50 focus-within:bg-white focus-within:ring-2 focus-within:ring-sky-500">
           <Search className="w-4 h-4 text-gray-500 flex-shrink-0" />
           <input
@@ -233,12 +234,12 @@ export default function Topbar() {
         )}
       </div>
 
-      <div className="flex items-center gap-4 text-sm text-gray-600">
-        <div className="flex items-center gap-2 px-3 py-2 bg-gray-50 rounded-lg">
+      <div className="ml-auto flex items-center gap-2 text-sm text-gray-600 sm:gap-4">
+        <div className="hidden items-center gap-2 rounded-lg bg-gray-50 px-3 py-2 md:flex">
           <Clock className="w-4 h-4 text-gray-500" />
           <span>{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
         </div>
-        <div className="text-xs">
+        <div className="hidden text-xs xl:block">
           <span className="text-gray-500">Account:</span>
           <span className="font-semibold text-gray-900 ml-1">
             {currentUser?.role === 'MANAGER' && currentUser?.businessName && currentUser?.fullName
@@ -246,18 +247,17 @@ export default function Topbar() {
               : currentUser?.businessName || 'My Account'}
           </span>
         </div>
-        <div className="w-2 h-2 rounded-full bg-green-500"></div>
-        <span className="text-xs text-green-600 font-medium">Connected</span>
+        <div className="hidden h-2 w-2 rounded-full bg-green-500 sm:block"></div>
+        <span className="hidden text-xs font-medium text-green-600 sm:block">Connected</span>
         <button
           type="button"
           onClick={() => store.logout()}
           className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-700 hover:bg-slate-50"
         >
           <LogOut className="w-4 h-4" />
-          Logout
+          <span className="hidden sm:inline">Logout</span>
         </button>
       </div>
     </header>
   )
 }
-

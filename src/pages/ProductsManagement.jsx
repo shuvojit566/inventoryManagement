@@ -58,7 +58,7 @@ export default function ProductsManagement() {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-bold text-gray-900">Products & Inventory</h2>
         <button
           onClick={() => setIsAdding(!isAdding)}
@@ -87,7 +87,7 @@ export default function ProductsManagement() {
       {isAdding && (
         <div className="bg-white border rounded-lg p-4 space-y-4">
           <h3 className="font-semibold text-gray-900">{editId ? 'Edit Product' : 'Add New Product'}</h3>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Product Name</label>
               <input
@@ -151,7 +151,7 @@ export default function ProductsManagement() {
 
       {/* Products Table */}
       <div className="bg-white border rounded-lg overflow-hidden">
-        <table className="w-full text-sm">
+        <div className="overflow-x-auto"><table className="min-w-[650px] w-full text-sm">
           <thead>
             <tr className="bg-gray-50 border-b">
               <th className="px-4 py-3 text-left font-semibold text-gray-700">Name</th>
@@ -211,11 +211,11 @@ export default function ProductsManagement() {
               ))
             )}
           </tbody>
-        </table>
+        </table></div>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="bg-white border rounded-lg p-4">
           <p className="text-xs text-gray-600 font-medium">Total Products</p>
           <p className="text-2xl font-bold text-gray-900 mt-1">{store.products.length}</p>

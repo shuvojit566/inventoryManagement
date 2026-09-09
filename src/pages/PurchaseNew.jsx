@@ -493,8 +493,8 @@ export default function PurchaseNew() {
         </div>
       )}
 
-      <div className="bg-gradient-to-r from-slate-50 to-slate-100 border rounded-lg p-4 flex justify-between items-center gap-4">
-        <div className="flex gap-8">
+      <div className="bg-gradient-to-r from-slate-50 to-slate-100 border rounded-lg p-4 flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="flex flex-wrap gap-4 sm:gap-8">
           <div>
             <p className="text-xs text-gray-600 font-medium">Subtotal</p>
             <p className="text-lg font-bold text-gray-700">Rs. {fromCents(subtotalC)}</p>
@@ -520,7 +520,7 @@ export default function PurchaseNew() {
           )}
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 sm:justify-end">
           <div>
             <p className="text-xs text-gray-600 font-medium">Final Total</p>
             <p className="text-2xl font-bold text-sky-600">Rs. {fromCents(finalTotal)}</p>

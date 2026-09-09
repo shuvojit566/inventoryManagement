@@ -1,4 +1,5 @@
 ﻿import React, { useEffect } from 'react'
+import { useState } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import Sidebar from './components/Sidebar'
 import Topbar from './components/Topbar'
@@ -281,6 +282,7 @@ function AdminGuestGuard({ children }) {
 function MainLayout({ children }) {
   const toastMessage = useStore(state => state.toastMessage)
   const clearToast = useStore(state => state.clearToast)
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
 
   useEffect(() => {
     if (!toastMessage) return
@@ -289,14 +291,14 @@ function MainLayout({ children }) {
   }, [toastMessage, clearToast])
 
   return (
-    <div className="min-h-screen flex">
-      <Sidebar />
-      <div className="flex-1 flex flex-col">
-        <Topbar />
-        <main className="p-4 overflow-auto flex-1">{children}</main>
+    <div className="min-h-screen flex overflow-x-hidden">
+      <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+      <div className="min-w-0 flex-1 flex flex-col">
+        <Topbar onOpenMenu={() => setIsSidebarOpen(true)} />
+        <main className="min-w-0 flex-1 overflow-auto p-3 sm:p-4">{children}</main>
       </div>
       {toastMessage ? (
-        <div className="fixed bottom-4 right-4 z-50 max-w-sm rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 shadow-lg text-sm text-amber-900 flex items-start gap-3">
+        <div className="fixed bottom-4 left-4 right-4 z-50 max-w-sm rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 shadow-lg text-sm text-amber-900 flex items-start gap-3 sm:left-auto">
           <span>{toastMessage}</span>
           <button type="button" onClick={clearToast} className="font-semibold">×</button>
         </div>

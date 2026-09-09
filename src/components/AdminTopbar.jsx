@@ -10,7 +10,7 @@ export default function AdminTopbar() {
   const currentTime = new Date().toLocaleTimeString()
 
   return (
-    <div className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+    <div className="flex items-center justify-between border-b border-slate-200 bg-white py-4 pl-16 pr-3 sm:px-6">
       <div className="flex items-center gap-2 text-slate-600">
         <Clock className="w-4 h-4" />
         <span className="text-sm">{currentTime}</span>
@@ -19,7 +19,7 @@ export default function AdminTopbar() {
       <div className="flex items-center gap-4">
         <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-lg">
           <User className="w-4 h-4 text-slate-600" />
-          <span className="text-sm font-medium text-slate-700">{currentUser?.fullName}</span>
+          <span className="hidden text-sm font-medium text-slate-700 sm:inline">{currentUser?.fullName}</span>
         </div>
       </div>
     </div>

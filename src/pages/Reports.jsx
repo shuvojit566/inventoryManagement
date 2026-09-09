@@ -294,7 +294,7 @@ export default function Reports() {
               </div>
 
               <div className="border rounded overflow-hidden">
-                <table className="w-full text-sm">
+                <div className="overflow-x-auto"><table className="min-w-[760px] w-full text-sm">
                   <thead>
                     <tr className="bg-gray-50 border-b text-gray-600">
                       {['Date', 'Invoice no', 'Party Name', 'Transaction', 'Payment Type', 'Amount', 'Balance', 'Actions'].map(label => (
@@ -354,7 +354,7 @@ export default function Reports() {
                       })
                     )}
                   </tbody>
-                </table>
+                </table></div>
               </div>
             </div>
           </>
@@ -374,7 +374,7 @@ export default function Reports() {
             <span className="text-sm text-gray-600">{dayBookTransactions.length} transaction(s)</span>
           </div>
           <div className="border rounded overflow-hidden">
-            <table className="w-full text-sm">
+            <div className="overflow-x-auto"><table className="min-w-[600px] w-full text-sm">
               <thead>
                 <tr className="bg-gray-50 border-b">
                   <th className="px-4 py-3 text-left">Date</th>
@@ -395,7 +395,7 @@ export default function Reports() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </div>
 
           {selectedSale && (

@@ -344,11 +344,11 @@ export default function SaleNew() {
           </div>
 
           <div className="space-y-4 text-sm">
-            <div className="grid grid-cols-[120px_1fr] items-center gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-[120px_1fr] items-center gap-3">
               <span className="text-gray-500">Invoice Number</span>
               <span className="font-semibold text-gray-900">{invoiceNo}</span>
             </div>
-            <div className="grid grid-cols-[120px_1fr] items-center gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-[120px_1fr] items-center gap-3">
               <span className="text-gray-500">Invoice Date</span>
               <input
                 type="date"
@@ -357,7 +357,7 @@ export default function SaleNew() {
                 className="px-3 py-2 border rounded text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
               />
             </div>
-            <div className="grid grid-cols-[120px_1fr] items-center gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-[120px_1fr] items-center gap-3">
               <span className="text-gray-500">State of supply</span>
               <select
                 value={stateOfSupply}
@@ -403,7 +403,7 @@ export default function SaleNew() {
                 <option value="National Capital Territory of Delhi">National Capital Territory of Delhi</option>
               </select>
             </div>
-            <div className="grid grid-cols-[120px_1fr] items-center gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-[120px_1fr] items-center gap-3">
               <span className="text-gray-500">Price Mode</span>
               <select
                 value={taxInclusive ? 'inclusive' : 'exclusive'}
@@ -599,7 +599,7 @@ export default function SaleNew() {
 
         <div className="space-y-3">
           <div className="grid grid-cols-1 gap-2">
-            <div className="grid grid-cols-[1fr_150px_70px] items-center gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_150px_70px] items-center gap-3">
               <label className="text-sm font-semibold text-gray-600">Mechanic Charge</label>
               <input
                 type="number"
@@ -612,7 +612,7 @@ export default function SaleNew() {
               <span className="text-right font-semibold">{toNumber(mechanicCharge).toFixed(2)}</span>
             </div>
 
-            <div className="grid grid-cols-[1fr_150px_70px] items-center gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_150px_70px] items-center gap-3">
               <label className="text-sm font-semibold text-gray-600">Labour Charge</label>
               <input
                 type="number"
@@ -625,7 +625,7 @@ export default function SaleNew() {
               <span className="text-right font-semibold">{toNumber(labourCharge).toFixed(2)}</span>
             </div>
 
-            <div className="grid grid-cols-[1fr_150px_70px] items-center gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_150px_70px] items-center gap-3">
               <label className="text-sm font-semibold text-gray-600">Installation Charge</label>
               <input
                 type="number"
@@ -638,7 +638,7 @@ export default function SaleNew() {
               <span className="text-right font-semibold">{toNumber(installationCharge).toFixed(2)}</span>
             </div>
 
-            <div className="grid grid-cols-[1fr_150px_70px] items-center gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_150px_70px] items-center gap-3">
               <label className="text-sm font-semibold text-gray-600">Service Charge</label>
               <input
                 type="number"
@@ -651,7 +651,7 @@ export default function SaleNew() {
               <span className="text-right font-semibold">{toNumber(serviceCharge).toFixed(2)}</span>
             </div>
 
-            <div className="grid grid-cols-[1fr_150px_70px] items-center gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_150px_70px] items-center gap-3">
               <label className="text-sm font-semibold text-gray-600">Other Charges</label>
               <input
                 type="number"
@@ -665,7 +665,7 @@ export default function SaleNew() {
             </div>
           </div>
 
-          <div className="grid grid-cols-[1fr_150px_70px] items-center gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-[1fr_150px_70px] items-center gap-3">
             <label htmlFor="roundoff" className="text-sm text-gray-700 flex items-center gap-2">
               <input
                 type="checkbox"
@@ -684,7 +684,7 @@ export default function SaleNew() {
             <span />
           </div>
 
-          <div className="grid grid-cols-[1fr_220px] items-center gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-[1fr_220px] items-center gap-3">
             <span className="text-sm font-bold text-gray-700">Total</span>
             <input
               readOnly
@@ -693,7 +693,7 @@ export default function SaleNew() {
             />
           </div>
 
-          <div className="grid grid-cols-[1fr_220px] items-center gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-[1fr_220px] items-center gap-3">
             <label className="text-sm font-semibold text-gray-600">Received</label>
             <input
               type="number"

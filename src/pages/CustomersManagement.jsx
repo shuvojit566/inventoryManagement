@@ -85,7 +85,7 @@ export default function CustomersManagement() {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-gray-900">Parties Management</h2>
           <p className="text-sm text-gray-500 mt-1">Manage selling customers and purchased suppliers</p>
@@ -102,7 +102,7 @@ export default function CustomersManagement() {
       {/* Party Type Filter */}
       <div className="bg-white border rounded-lg p-4">
         <label className="block text-sm font-medium text-gray-700 mb-2">Filter by Party Type</label>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-2 sm:gap-3">
           <button
             onClick={() => setPartyType('all')}
             className={`px-4 py-2 rounded font-medium transition ${
@@ -154,7 +154,7 @@ export default function CustomersManagement() {
       {isAdding && (
         <div className="bg-white border rounded-lg p-4 space-y-4">
           <h3 className="font-semibold text-gray-900">{editId ? 'Edit Party' : 'Add New Party'}</h3>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Party Type *</label>
               <select
@@ -205,7 +205,7 @@ export default function CustomersManagement() {
                 step="0.01"
               />
             </div>
-            <div className="col-span-2">
+            <div className="sm:col-span-2">
               <p className="text-xs text-gray-500">
                 {form.type === 'selling' 
                   ? 'Positive Balance = Customer owes you money | Negative Balance = You owe customer'
@@ -244,7 +244,7 @@ export default function CustomersManagement() {
             </p>
           </div>
         </div>
-        <table className="w-full text-sm">
+        <div className="overflow-x-auto"><table className="min-w-[720px] w-full text-sm">
           <thead>
             <tr className="bg-gray-50 border-b">
               <th className="px-4 py-3 text-left font-semibold text-gray-700">Party Name</th>
@@ -325,7 +325,7 @@ export default function CustomersManagement() {
               })
             )}
           </tbody>
-        </table>
+        </table></div>
       </div>
 
       {/* Stats */}
@@ -333,7 +333,7 @@ export default function CustomersManagement() {
         {/* Selling Parties Stats */}
         <div className="space-y-3">
           <h3 className="font-semibold text-gray-900 text-sm">Selling Parties (Customers) Summary</h3>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="bg-white border rounded-lg p-4">
               <p className="text-xs text-gray-600 font-medium">Total Customers</p>
               <p className="text-2xl font-bold text-gray-900 mt-1">{sellingCustomers.length}</p>
@@ -352,7 +352,7 @@ export default function CustomersManagement() {
         {/* Purchased Parties Stats */}
         <div className="space-y-3">
           <h3 className="font-semibold text-gray-900 text-sm">Purchased Parties (Suppliers) Summary</h3>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="bg-white border rounded-lg p-4">
               <p className="text-xs text-gray-600 font-medium">Total Suppliers</p>
               <p className="text-2xl font-bold text-gray-900 mt-1">{purchasedCustomers.length}</p>

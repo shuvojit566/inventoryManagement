@@ -15,7 +15,7 @@
   ],
   "products": [
     {
-      "stock": 44,
+      "stock": 42,
       "unit": "pcs",
       "gst": 0,
       "name": "Motor 900",
@@ -28,7 +28,7 @@
       "userId": "u1785069513601"
     },
     {
-      "stock": 37,
+      "stock": 31,
       "unit": "pcs",
       "gst": 0,
       "name": "Controller",
@@ -41,7 +41,7 @@
       "userId": "u1785069513601"
     },
     {
-      "stock": 88,
+      "stock": 86,
       "unit": "pcs",
       "gst": 0,
       "name": "Fog Light 48v",
@@ -54,7 +54,7 @@
       "userId": "u1785069513601"
     },
     {
-      "stock": 6,
+      "stock": 13,
       "unit": "pcs",
       "gst": 0,
       "name": "Laptop",
@@ -135,6 +135,17 @@
       "type": "selling",
       "id": "c1785212597043",
       "userId": "u1785069513601"
+    },
+    {
+      "name": "Suvranil Das",
+      "phone": "7439122182",
+      "email": "random@gmail.com",
+      "address": "Makaut ",
+      "gst": "GST021t",
+      "balance": 0,
+      "type": "selling",
+      "id": "c1785310433638",
+      "userId": "u1785069513601"
     }
   ],
   "sales": [
@@ -210,7 +221,17 @@
       "paymentMode": "cash",
       "taxMode": "exclusive",
       "id": 1785073686504,
-      "userId": "u1785069513601"
+      "userId": "u1785069513601",
+      "payments": [
+        {
+          "id": "pay1785318751969",
+          "date": "2026-07-29",
+          "amount": 850,
+          "method": "cash",
+          "notes": ""
+        }
+      ],
+      "status": "Paid"
     },
     {
       "date": "2026-07-26T00:00:00.000Z",
@@ -961,6 +982,442 @@
       "taxMode": "exclusive",
       "id": 1785260627877,
       "userId": "u1785069513601"
+    },
+    {
+      "date": "2026-07-29T00:00:00.000Z",
+      "customerId": "c1785310433638",
+      "phone": "7439122182",
+      "billingAddress": "",
+      "stateOfSupply": "",
+      "mechanicCharge": 0,
+      "labourCharge": 0,
+      "installationCharge": 0,
+      "serviceCharge": 0,
+      "otherCharges": 0,
+      "received": 0,
+      "balance": 65000,
+      "items": [
+        {
+          "productId": "p1785212253172",
+          "qty": 1,
+          "unit": "pcs",
+          "price": 65000,
+          "discount": 0,
+          "tax": 0,
+          "amount": 65000
+        }
+      ],
+      "total": 65000,
+      "paymentMode": "cash",
+      "taxMode": "exclusive",
+      "id": 1785310452840,
+      "userId": "u1785069513601",
+      "payments": [
+        {
+          "id": "pay1785310617520",
+          "date": "2026-07-29",
+          "amount": 65000,
+          "method": "cash",
+          "notes": ""
+        }
+      ],
+      "status": "Paid"
+    },
+    {
+      "date": "2026-07-29T00:00:00.000Z",
+      "customerId": "c1785310433638",
+      "phone": "7439122182",
+      "billingAddress": "",
+      "stateOfSupply": "",
+      "mechanicCharge": 0,
+      "labourCharge": 0,
+      "installationCharge": 0,
+      "serviceCharge": 0,
+      "otherCharges": 0,
+      "received": 0,
+      "balance": 65000,
+      "items": [
+        {
+          "productId": "p1785212253172",
+          "qty": 1,
+          "unit": "pcs",
+          "price": 65000,
+          "discount": 0,
+          "tax": 0,
+          "amount": 65000
+        }
+      ],
+      "total": 65000,
+      "paymentMode": "cash",
+      "taxMode": "exclusive",
+      "id": 1785310553243,
+      "userId": "u1785069513601",
+      "payments": [
+        {
+          "id": "pay1785310624989",
+          "date": "2026-07-29",
+          "amount": 65000,
+          "method": "cash",
+          "notes": ""
+        }
+      ],
+      "status": "Paid"
+    },
+    {
+      "date": "2026-07-29T00:00:00.000Z",
+      "customerId": "c1785310433638",
+      "phone": "7439122182",
+      "billingAddress": "",
+      "stateOfSupply": "",
+      "mechanicCharge": 0,
+      "labourCharge": 0,
+      "installationCharge": 0,
+      "serviceCharge": 0,
+      "otherCharges": 0,
+      "received": 3500,
+      "balance": 0,
+      "items": [
+        {
+          "productId": "p1785072846143",
+          "qty": 1,
+          "unit": "pcs",
+          "price": 3500,
+          "discount": 0,
+          "tax": 0,
+          "amount": 3500
+        }
+      ],
+      "total": 3500,
+      "paymentMode": "cash",
+      "taxMode": "exclusive",
+      "id": 1785310728821,
+      "userId": "u1785069513601"
+    },
+    {
+      "date": "2026-07-29T00:00:00.000Z",
+      "customerId": "c1785072970727",
+      "phone": "7865862924",
+      "billingAddress": "",
+      "stateOfSupply": "",
+      "mechanicCharge": 0,
+      "labourCharge": 0,
+      "installationCharge": 0,
+      "serviceCharge": 0,
+      "otherCharges": 0,
+      "received": 3500,
+      "balance": 0,
+      "items": [
+        {
+          "productId": "p1785072846143",
+          "qty": 1,
+          "unit": "pcs",
+          "price": 3500,
+          "discount": 0,
+          "tax": 0,
+          "amount": 3500
+        }
+      ],
+      "total": 3500,
+      "paymentMode": "cash",
+      "taxMode": "exclusive",
+      "id": 1785310817410,
+      "userId": "u1785069513601"
+    },
+    {
+      "date": "2026-07-29T00:00:00.000Z",
+      "customerId": "c1785310433638",
+      "phone": "7439122182",
+      "billingAddress": "",
+      "stateOfSupply": "",
+      "mechanicCharge": 0,
+      "labourCharge": 0,
+      "installationCharge": 0,
+      "serviceCharge": 0,
+      "otherCharges": 0,
+      "received": 4500,
+      "balance": 0,
+      "items": [
+        {
+          "productId": "p1785072807003",
+          "qty": 1,
+          "unit": "pcs",
+          "price": 4500,
+          "discount": 0,
+          "tax": 0,
+          "amount": 4500
+        }
+      ],
+      "total": 4500,
+      "paymentMode": "cash",
+      "taxMode": "exclusive",
+      "id": 1785311072809,
+      "userId": "u1785069513601"
+    },
+    {
+      "date": "2026-07-29T00:00:00.000Z",
+      "customerId": "c1785310433638",
+      "phone": "7439122182",
+      "billingAddress": "",
+      "stateOfSupply": "",
+      "mechanicCharge": 0,
+      "labourCharge": 0,
+      "installationCharge": 0,
+      "serviceCharge": 0,
+      "otherCharges": 0,
+      "received": 4000,
+      "balance": 500,
+      "items": [
+        {
+          "productId": "p1785072807003",
+          "qty": 1,
+          "unit": "pcs",
+          "price": 4500,
+          "discount": 0,
+          "tax": 0,
+          "amount": 4500
+        }
+      ],
+      "total": 4500,
+      "paymentMode": "cash",
+      "taxMode": "exclusive",
+      "id": 1785311215238,
+      "userId": "u1785069513601",
+      "payments": [
+        {
+          "id": "pay1785316378610",
+          "date": "2026-07-29",
+          "amount": 100,
+          "method": "cash",
+          "notes": ""
+        },
+        {
+          "id": "pay1785321031615",
+          "date": "2026-07-29",
+          "amount": 4400,
+          "method": "cash",
+          "notes": ""
+        }
+      ],
+      "status": "Paid"
+    },
+    {
+      "date": "2026-07-29T00:00:00.000Z",
+      "customerId": "c1785310433638",
+      "phone": "7439122182",
+      "billingAddress": "",
+      "stateOfSupply": "",
+      "mechanicCharge": 0,
+      "labourCharge": 0,
+      "installationCharge": 0,
+      "serviceCharge": 0,
+      "otherCharges": 0,
+      "received": 3000,
+      "balance": 500,
+      "items": [
+        {
+          "productId": "p1785072846143",
+          "qty": 1,
+          "unit": "pcs",
+          "price": 3500,
+          "discount": 0,
+          "tax": 0,
+          "amount": 3500
+        }
+      ],
+      "total": 3500,
+      "paymentMode": "cash",
+      "taxMode": "exclusive",
+      "id": 1785311271873,
+      "userId": "u1785069513601"
+    },
+    {
+      "date": "2026-07-29T00:00:00.000Z",
+      "customerId": "c1785073645519",
+      "phone": "8695847826",
+      "billingAddress": "",
+      "stateOfSupply": "",
+      "mechanicCharge": 0,
+      "labourCharge": 0,
+      "installationCharge": 0,
+      "serviceCharge": 0,
+      "otherCharges": 0,
+      "received": 3500,
+      "balance": 0,
+      "items": [
+        {
+          "productId": "p1785072846143",
+          "qty": 1,
+          "unit": "pcs",
+          "price": 3500,
+          "discount": 0,
+          "tax": 0,
+          "amount": 3500
+        }
+      ],
+      "total": 3500,
+      "paymentMode": "cash",
+      "taxMode": "exclusive",
+      "id": 1785311578524,
+      "userId": "u1785069513601"
+    },
+    {
+      "date": "2026-07-29T00:00:00.000Z",
+      "customerId": "c1785310433638",
+      "phone": "7439122182",
+      "billingAddress": "",
+      "stateOfSupply": "",
+      "mechanicCharge": 0,
+      "labourCharge": 0,
+      "installationCharge": 0,
+      "serviceCharge": 0,
+      "otherCharges": 0,
+      "received": 3500,
+      "balance": 61500,
+      "items": [
+        {
+          "productId": "p1785212253172",
+          "qty": 1,
+          "unit": "pcs",
+          "price": 65000,
+          "discount": 0,
+          "tax": 0,
+          "amount": 65000
+        }
+      ],
+      "total": 65000,
+      "paymentMode": "cash",
+      "taxMode": "exclusive",
+      "id": 1785311607387,
+      "userId": "u1785069513601"
+    },
+    {
+      "date": "2026-07-29T00:00:00.000Z",
+      "customerId": "c1785212597043",
+      "phone": "8335899606",
+      "billingAddress": "",
+      "stateOfSupply": "",
+      "mechanicCharge": 0,
+      "labourCharge": 0,
+      "installationCharge": 0,
+      "serviceCharge": 0,
+      "otherCharges": 0,
+      "received": 150,
+      "balance": 0,
+      "items": [
+        {
+          "productId": "p1785072879876",
+          "qty": 1,
+          "unit": "pcs",
+          "price": 150,
+          "discount": 0,
+          "tax": 0,
+          "amount": 150
+        }
+      ],
+      "total": 150,
+      "paymentMode": "cash",
+      "taxMode": "exclusive",
+      "id": 1785311658629,
+      "userId": "u1785069513601"
+    },
+    {
+      "date": "2026-07-29T00:00:00.000Z",
+      "customerId": "c1785310433638",
+      "phone": "7439122182",
+      "billingAddress": "",
+      "stateOfSupply": "",
+      "mechanicCharge": 0,
+      "labourCharge": 0,
+      "installationCharge": 0,
+      "serviceCharge": 0,
+      "otherCharges": 0,
+      "received": 6500,
+      "balance": 58500,
+      "items": [
+        {
+          "productId": "p1785212253172",
+          "qty": 1,
+          "unit": "pcs",
+          "price": 65000,
+          "discount": 0,
+          "tax": 0,
+          "amount": 65000
+        }
+      ],
+      "total": 65000,
+      "paymentMode": "cash",
+      "taxMode": "exclusive",
+      "id": 1785311709277,
+      "userId": "u1785069513601"
+    },
+    {
+      "date": "2026-07-29T00:00:00.000Z",
+      "customerId": "c1785212597043",
+      "phone": "8335899606",
+      "billingAddress": "",
+      "stateOfSupply": "",
+      "mechanicCharge": 0,
+      "labourCharge": 0,
+      "installationCharge": 0,
+      "serviceCharge": 0,
+      "otherCharges": 0,
+      "received": 3000,
+      "balance": 500,
+      "items": [
+        {
+          "productId": "p1785072846143",
+          "qty": 1,
+          "unit": "pcs",
+          "price": 3500,
+          "discount": 0,
+          "tax": 0,
+          "amount": 3500
+        }
+      ],
+      "total": 3500,
+      "paymentMode": "cash",
+      "taxMode": "exclusive",
+      "id": 1785319239064,
+      "userId": "u1785069513601"
+    },
+    {
+      "date": "2026-07-29T00:00:00.000Z",
+      "customerId": "c1785212597043",
+      "phone": "8335899606",
+      "billingAddress": "",
+      "stateOfSupply": "West Bengal",
+      "mechanicCharge": 0,
+      "labourCharge": 0,
+      "installationCharge": 0,
+      "serviceCharge": 0,
+      "otherCharges": 0,
+      "received": 3000,
+      "balance": 650,
+      "items": [
+        {
+          "productId": "p1785072846143",
+          "qty": 1,
+          "unit": "pcs",
+          "price": 3500,
+          "discount": 0,
+          "tax": 0,
+          "amount": 3500
+        },
+        {
+          "productId": "p1785072879876",
+          "qty": 1,
+          "unit": "pcs",
+          "price": 150,
+          "discount": 0,
+          "tax": 0,
+          "amount": 150
+        }
+      ],
+      "total": 3650,
+      "paymentMode": "cash",
+      "taxMode": "inclusive",
+      "id": 1785320792790,
+      "userId": "u1785069513601"
     }
   ],
   "purchases": [
@@ -1043,6 +1500,46 @@
       "taxMode": "inclusive",
       "id": 1785212259658,
       "userId": "u1785069513601"
+    },
+    {
+      "date": "2026-07-29T07:32:54.036Z",
+      "supplierId": "c1785072755450",
+      "items": [
+        {
+          "productId": "p1785212253172",
+          "qty": 10,
+          "price": 55000,
+          "unit": "pcs",
+          "discount": 0,
+          "tax": 0,
+          "amount": 550000
+        }
+      ],
+      "total": 550000,
+      "paymentMode": "cash",
+      "taxMode": "inclusive",
+      "id": 1785310374036,
+      "userId": "u1785069513601"
+    },
+    {
+      "date": "2026-07-29T09:55:18.364Z",
+      "supplierId": "c1785072685351",
+      "items": [
+        {
+          "productId": "p1785212253172",
+          "qty": 1,
+          "price": 55000,
+          "unit": "pcs",
+          "discount": 0,
+          "tax": 0,
+          "amount": 55000
+        }
+      ],
+      "total": 55000,
+      "paymentMode": "cash",
+      "taxMode": "inclusive",
+      "id": 1785318918365,
+      "userId": "u1785069513601"
     }
   ],
   "expenses": [],
@@ -1054,7 +1551,7 @@
       "stopOnNegativeStock": true,
       "passcodeLock": false,
       "auditTrail": true,
-      "printTheme": "GST Theme 1"
+      "printTheme": "Minimal"
     },
     {
       "id": "s1785266417716",
@@ -1084,7 +1581,7 @@
       "createdAt": "2026-01-01T00:00:00.000Z",
       "role": "ADMIN",
       "status": "active",
-      "lastLogin": "2026-07-28T18:48:52.980Z"
+      "lastLogin": "2026-09-09T14:40:50.057Z"
     },
     {
       "id": "u1785069513601",
@@ -1092,7 +1589,7 @@
       "businessName": "BTRAP",
       "email": "biswasshuvojit18@gmail.com",
       "phone": "8695847826",
-      "passwordHash": "e05f11320baafc99c7041de1ea485a8db94cb41d9ef997ea4dc9628f4ad41499",
+      "passwordHash": "2a19ac6ce41d62c142c0b96eadfccd4064694a76218a10750cf2a606fd9ad069",
       "gstNumber": "",
       "businessAddress": "VILL- JAVA, P.O- MAHATPUR, P.S- KOTWALI, DIST- NADIA, PIN- 741164",
       "businessType": "",
@@ -1120,7 +1617,9 @@
       "currency": "INR",
       "taxSettings": "GST",
       "role": "OWNER",
-      "createdAt": "2026-07-28T19:20:17.706Z"
+      "createdAt": "2026-07-28T19:20:17.706Z",
+      "status": "active",
+      "updatedAt": "2026-07-29T09:58:04.344Z"
     },
     {
       "id": "u1785267071352",
@@ -1139,7 +1638,9 @@
       "role": "MANAGER",
       "managedOwnerId": "u1785069513601",
       "createdBy": "u1785069513601",
-      "createdAt": "2026-07-28T19:31:11.352Z"
+      "createdAt": "2026-07-28T19:31:11.352Z",
+      "status": "active",
+      "updatedAt": "2026-07-29T09:58:07.442Z"
     }
   ]
 }
