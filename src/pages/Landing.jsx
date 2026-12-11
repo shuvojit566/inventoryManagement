@@ -1,132 +1,244 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BarChart3,
+  Boxes,
+  Check,
+  CircleDollarSign,
+  ClipboardList,
+  Package,
+  ShieldCheck,
+  ShoppingCart,
+  Sparkles,
+  TrendingUp,
+  Users,
+} from 'lucide-react'
 
 const features = [
-  { title: 'Secure business accounts', description: 'Every account stores products, sales, customers, and reports separately.' },
-  { title: 'Cloud-style access', description: 'Login from anywhere and manage inventory safely with account-based sessions.' },
-  { title: 'Smart dashboards', description: 'See sales, purchases, low stock alerts, and receivables in one view.' },
-  { title: 'Profile & business settings', description: 'Manage your business name, GST, invoice format, and contact details from a single place.' },
+  {
+    icon: Boxes,
+    title: 'Inventory, in control',
+    description: 'Keep product details and stock levels organized, and spot items that need attention.',
+    tone: 'blue',
+  },
+  {
+    icon: ClipboardList,
+    title: 'Sales made simpler',
+    description: 'Create invoices, record purchases, and keep customer transactions together.',
+    tone: 'violet',
+  },
+  {
+    icon: BarChart3,
+    title: 'See the bigger picture',
+    description: 'Use clear reports to understand sales, purchases, and how your business is moving.',
+    tone: 'green',
+  },
 ]
+
+const bars = [34, 48, 41, 63, 52, 72, 59, 83, 68, 91, 74, 100]
 
 export default function Landing() {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white sticky top-0 z-20">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-          <div>
-            <h1 className="text-xl font-semibold">EasyInventory</h1>
-            <p className="text-sm text-slate-500">Account-based inventory management for modern businesses.</p>
-          </div>
-          <nav className="flex items-center gap-3 text-sm">
-            <Link to="/admin/login" className="rounded-lg border border-slate-300 px-4 py-2 text-slate-700 hover:bg-slate-100">
-              Admin Portal
-            </Link>
-            <Link to="/login" className="rounded-lg border border-slate-300 px-4 py-2 text-slate-700 hover:bg-slate-100">
-              Login
-            </Link>
-            <Link to="/register" className="rounded-lg bg-sky-600 px-4 py-2 text-white hover:bg-sky-700">
-              Register
-            </Link>
+    <div className="landing-page">
+      <header className="landing-header">
+        <div className="landing-header-inner">
+          <Link to="/" className="landing-brand" aria-label="EasyInventory home">
+            <span className="landing-brand-mark"><Boxes size={21} strokeWidth={2.2} /></span>
+            <span>Easy<span>Inventory</span></span>
+          </Link>
+
+          <nav className="landing-nav" aria-label="Main navigation">
+            <a href="#features">Features</a>
+            <a href="#how-it-works">How it works</a>
           </nav>
+
+          <div className="landing-header-actions">
+            <Link to="/admin/login" className="landing-admin-link">Admin</Link>
+            <Link to="/login" className="landing-login-link">Sign in</Link>
+            <Link to="/register" className="landing-button landing-button-small">
+              Get started <ArrowRight size={15} />
+            </Link>
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-6 py-16">
-        <section className="grid gap-10 lg:grid-cols-[1.2fr,0.8fr] lg:items-center">
-          <div className="space-y-6">
-            <p className="text-sm uppercase tracking-[0.3em] text-sky-600">Inventory as a service</p>
-            <h2 className="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
-              Secure multi-user inventory management for every business.
-            </h2>
-            <p className="max-w-2xl text-base leading-8 text-slate-600">
-              Register your team, configure business settings, and keep records fully isolated per account. Build invoices, sales, purchases, and reports with an easy SaaS-style experience.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Link to="/register" className="rounded-lg bg-sky-600 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-sky-700 transition">
-                Start free trial
-              </Link>
-              <Link to="/login" className="rounded-lg border border-slate-300 px-6 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 transition">
-                Sign in
-              </Link>
-            </div>
-          </div>
-
-          <div className="rounded-3xl bg-gradient-to-br from-sky-600 via-sky-500 to-slate-900 p-2 shadow-xl">
-            <div className="rounded-3xl bg-white p-8 text-slate-900 shadow-lg">
-              <p className="text-sm font-semibold uppercase text-sky-600">Trusted by growing businesses</p>
-              <div className="mt-8 space-y-4">
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
-                  <p className="text-sm font-semibold">Invoice tracking</p>
-                  <p className="mt-2 text-sm text-slate-600">Create customer invoices, track payment status, and manage receipts with complete account separation.</p>
-                </div>
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
-                  <p className="text-sm font-semibold">Stock controls</p>
-                  <p className="mt-2 text-sm text-slate-600">Automatically update stock on sales and purchases, and spot low-stock items before they run out.</p>
-                </div>
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
-                  <p className="text-sm font-semibold">Business settings</p>
-                  <p className="mt-2 text-sm text-slate-600">Save your business logo, GST, invoice prefix, currency, and contact details per account.</p>
-                </div>
+      <main>
+        <section className="landing-hero">
+          <div className="landing-hero-glow landing-hero-glow-one" />
+          <div className="landing-hero-glow landing-hero-glow-two" />
+          <div className="landing-hero-inner">
+            <div className="landing-hero-copy">
+              <div className="landing-eyebrow landing-animate">
+                <span className="landing-eyebrow-dot" />
+                INVENTORY, WITHOUT THE GUESSWORK
               </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="mt-20">
-          <div className="grid gap-8 lg:grid-cols-2">
-            <div className="rounded-3xl bg-white p-8 shadow-sm">
-              <h3 className="text-xl font-semibold text-slate-900">Why account-based inventory?</h3>
-              <ul className="mt-6 space-y-4 text-slate-600">
-                <li>• Keep each business profile separate and secure.</li>
-                <li>• Ensure customers, products, sales, and purchase records belong only to the signed-in account.</li>
-                <li>• Prevent data leaks across teams, branches, or clients.</li>
-                <li>• Use settings and reports that are specific to your business.</li>
-              </ul>
-            </div>
-            <div className="rounded-3xl bg-slate-900 p-8 text-white shadow-sm">
-              <h3 className="text-xl font-semibold">Designed for fast onboarding</h3>
-              <p className="mt-4 leading-7 text-slate-200">
-                Start with a simple registration and immediately see your own dashboard. Your account is protected with secure login and session persistence.
+              <h1 className="landing-animate landing-delay-1">
+                Run your stock.
+                <span> Grow your business.</span>
+              </h1>
+              <p className="landing-hero-description landing-animate landing-delay-2">
+                Keep products, sales, purchases, and customers in one clear place.
+                Spend less time searching through records and more time moving forward.
               </p>
-              <div className="mt-8 grid gap-4 sm:grid-cols-2">
-                {features.map(feature => (
-                  <div key={feature.title} className="rounded-2xl bg-slate-800 p-4">
-                    <p className="font-semibold">{feature.title}</p>
-                    <p className="mt-2 text-sm text-slate-300">{feature.description}</p>
+              <div className="landing-hero-actions landing-animate landing-delay-3">
+                <Link to="/register" className="landing-button">
+                  Create your account <ArrowRight size={17} />
+                </Link>
+                <a href="#features" className="landing-secondary-link">
+                  Explore features <ArrowUpRight size={16} />
+                </a>
+              </div>
+              <div className="landing-proof landing-animate landing-delay-3">
+                <span className="landing-proof-icon"><Check size={14} /></span>
+                Simple setup <span className="landing-proof-divider">·</span> One organized workspace
+              </div>
+            </div>
+
+            <div className="landing-preview-wrap landing-animate landing-delay-2">
+              <div className="landing-preview-orbit landing-preview-orbit-one" />
+              <div className="landing-preview-orbit landing-preview-orbit-two" />
+              <div className="landing-dashboard-preview">
+                <div className="landing-preview-topbar">
+                  <div className="landing-preview-brand">
+                    <span className="landing-preview-brand-icon"><Boxes size={15} /></span>
+                    <span>Workspace</span>
                   </div>
-                ))}
+                  <span className="landing-preview-period">DEMO PREVIEW</span>
+                </div>
+
+                <div className="landing-preview-heading">
+                  <div>
+                    <p className="landing-preview-kicker">MONDAY, OCTOBER 21</p>
+                    <h2>Good morning 👋</h2>
+                    <p>Here’s what’s happening with your business.</p>
+                  </div>
+                  <span className="landing-preview-avatar">A</span>
+                </div>
+
+                <div className="landing-metric-grid">
+                  <div className="landing-metric-card">
+                    <span className="landing-metric-icon landing-metric-blue"><CircleDollarSign size={16} /></span>
+                    <span className="landing-metric-label">Total sales</span>
+                    <strong>₹82,450</strong>
+                    <span className="landing-metric-change"><TrendingUp size={12} /> 12.8% <small>vs last month</small></span>
+                  </div>
+                  <div className="landing-metric-card">
+                    <span className="landing-metric-icon landing-metric-violet"><Package size={16} /></span>
+                    <span className="landing-metric-label">Products</span>
+                    <strong>1,284</strong>
+                    <span className="landing-metric-subtext">Across all categories</span>
+                  </div>
+                </div>
+
+                <div className="landing-chart-card">
+                  <div className="landing-chart-heading">
+                    <div><strong>Sales overview</strong><span>Revenue across the year</span></div>
+                    <span className="landing-chart-legend"><i /> Sales</span>
+                  </div>
+                  <div className="landing-chart" role="img" aria-label="Decorative sample bar chart showing monthly sales">
+                    <div className="landing-chart-grid">
+                      <span>₹80k</span><span>₹60k</span><span>₹40k</span><span>₹20k</span>
+                    </div>
+                    <div className="landing-chart-bars">
+                      {bars.map((height, index) => (
+                        <span
+                          key={index}
+                          className={index === 9 ? 'landing-chart-bar landing-chart-bar-highlight' : 'landing-chart-bar'}
+                          style={{ '--bar-height': `${height}%`, '--bar-delay': `${index * 45}ms` }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <div className="landing-chart-months"><span>Jan</span><span>Mar</span><span>May</span><span>Jul</span><span>Sep</span><span>Dec</span></div>
+                </div>
+
+                <div className="landing-preview-footer">
+                  <span><span className="landing-online-dot" /> All systems organized</span>
+                  <span>Updated just now</span>
+                </div>
+              </div>
+
+              <div className="landing-float-card landing-float-stock">
+                <span className="landing-float-icon"><ShoppingCart size={16} /></span>
+                <span><strong>Stock alert</strong><small>Review low-stock items</small></span>
+                <ArrowUpRight size={15} />
+              </div>
+              <div className="landing-float-card landing-float-users">
+                <span className="landing-float-users-icon"><Users size={16} /></span>
+                <span><strong>Your business</strong><small>All in one place</small></span>
+                <ShieldCheck size={16} className="landing-float-check" />
               </div>
             </div>
           </div>
+          <div className="landing-hero-bottom">
+            <span>BUILT FOR DAY-TO-DAY BUSINESS</span>
+            <div><span>PRODUCTS</span><i /><span>SALES</span><i /><span>CUSTOMERS</span><i /><span>REPORTS</span></div>
+          </div>
         </section>
 
-        <section className="mt-20 rounded-3xl bg-white p-8 shadow-sm">
-          <div className="grid gap-6 lg:grid-cols-3">
-            <div>
-              <h3 className="text-lg font-semibold text-slate-900">Feature rich</h3>
-              <p className="mt-2 text-sm text-slate-600">Manage products, customers, sales, purchases, expenses, and business settings inside one secure account.</p>
+        <section className="landing-features" id="features">
+          <div className="landing-section-heading">
+            <span className="landing-section-eyebrow"><Sparkles size={14} /> ONE WORKSPACE, LESS FRICTION</span>
+            <h2>Everything you need to stay on top of business.</h2>
+            <p>Bring your everyday inventory workflows together in one straightforward workspace.</p>
+          </div>
+          <div className="landing-feature-grid">
+            {features.map((feature, index) => {
+              const Icon = feature.icon
+              return (
+                <article className={`landing-feature-card landing-feature-${feature.tone}`} key={feature.title}>
+                  <span className="landing-feature-icon"><Icon size={21} strokeWidth={1.9} /></span>
+                  <span className="landing-feature-number">0{index + 1}</span>
+                  <h3>{feature.title}</h3>
+                  <p>{feature.description}</p>
+                  <span className="landing-feature-arrow"><ArrowUpRight size={17} /></span>
+                </article>
+              )
+            })}
+          </div>
+        </section>
+
+        <section className="landing-workflow" id="how-it-works">
+          <div className="landing-workflow-copy">
+            <span className="landing-section-eyebrow"><span className="landing-eyebrow-dot" /> GET STARTED IN MINUTES</span>
+            <h2>A clearer way to keep business moving.</h2>
+            <p>Create your workspace, add your products, and start recording the work you do every day.</p>
+            <Link to="/register" className="landing-button landing-button-light">
+              Start with EasyInventory <ArrowRight size={17} />
+            </Link>
+          </div>
+          <div className="landing-workflow-steps">
+            <div className="landing-step">
+              <span className="landing-step-number">01</span>
+              <div><strong>Set up your workspace</strong><p>Add your business details and preferences.</p></div>
             </div>
-            <div>
-              <h3 className="text-lg font-semibold text-slate-900">Data isolation</h3>
-              <p className="mt-2 text-sm text-slate-600">Each user's data is tagged with their account ID so only authenticated users can access it.</p>
+            <div className="landing-step">
+              <span className="landing-step-number">02</span>
+              <div><strong>Bring in your products</strong><p>Organize your items and keep stock up to date.</p></div>
             </div>
-            <div>
-              <h3 className="text-lg font-semibold text-slate-900">Secure login</h3>
-              <p className="mt-2 text-sm text-slate-600">Login, remember me, and logout flows let you protect your inventory data with confidence.</p>
+            <div className="landing-step">
+              <span className="landing-step-number">03</span>
+              <div><strong>Track the day-to-day</strong><p>Record sales, purchases, and customer activity.</p></div>
             </div>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-slate-200 bg-white py-8">
-        <div className="mx-auto max-w-7xl px-6 text-sm text-slate-500">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <p>EasyInventory © 2026. Built for modern businesses.</p>
-            <div className="flex flex-wrap gap-3">
-              <a href="mailto:support@example.com" className="text-slate-600 hover:text-slate-900">Contact</a>
-              <Link to="/register" className="text-slate-600 hover:text-slate-900">Get started</Link>
-            </div>
+      <footer className="landing-footer">
+        <div className="landing-footer-inner">
+          <Link to="/" className="landing-brand" aria-label="EasyInventory home">
+            <span className="landing-brand-mark"><Boxes size={19} strokeWidth={2.2} /></span>
+            <span>Easy<span>Inventory</span></span>
+          </Link>
+          <p>Make every item count.</p>
+          <div className="landing-footer-links">
+            <Link to="/login">Sign in</Link>
+            <Link to="/admin/login">Admin portal</Link>
+            <Link to="/register">Create account</Link>
           </div>
+          <span className="landing-copyright">© 2026 EasyInventory</span>
         </div>
       </footer>
     </div>
