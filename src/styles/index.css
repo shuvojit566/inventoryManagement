@@ -1251,3 +1251,186 @@ body { @apply bg-slate-50 text-slate-900 font-sans; overflow-x: hidden; }
   background-image: linear-gradient(rgba(214, 248, 243, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(214, 248, 243, 0.04) 1px, transparent 1px);
 }
 .admin-login-page > div > div { box-shadow: 0 28px 80px rgba(4, 25, 34, 0.32); }
+
+.workspace-app,
+.admin-app {
+  --app-teal: #0f766e;
+  --app-teal-dark: #0b5f59;
+  --app-teal-soft: #e6f4f1;
+  --app-navy: #102a43;
+}
+
+.workspace-sidebar,
+.admin-sidebar {
+  background: linear-gradient(180deg, #102a43 0%, #123f4a 100%);
+}
+.workspace-sidebar-mark,
+.admin-sidebar-mark { background: linear-gradient(145deg, #17877e, #0b5f59); }
+.workspace-nav-link.is-active,
+.admin-nav-link.is-active {
+  border-color: rgba(130, 220, 207, 0.22);
+  background: linear-gradient(100deg, #12877c, #0b5f59);
+  box-shadow: 0 7px 16px rgba(5, 85, 79, 0.28);
+}
+.workspace-sidebar-account-link:hover { border-color: rgba(130, 220, 207, 0.32); }
+.workspace-account-avatar,
+.admin-topbar-avatar { color: #b7eee5; background: #185c60; }
+.workspace-sidebar-label,
+.admin-sidebar-label { color: #8eb6b7; }
+.workspace-sidebar-close,
+.admin-sidebar-close,
+.workspace-nav-link svg,
+.admin-nav-link svg { color: #a4c4c5; }
+.workspace-nav-link.is-active svg,
+.admin-nav-link.is-active svg { color: #fff; }
+.admin-menu-button { background: #0b5f59; }
+
+.workspace-topbar-primary,
+.dashboard-primary-action {
+  border-color: #0f766e;
+  color: #fff;
+  background: #0f766e;
+  box-shadow: 0 5px 12px rgba(15, 118, 110, 0.18);
+}
+.workspace-topbar-primary:hover,
+.dashboard-primary-action:hover { border-color: #0b5f59; background: #0b5f59; }
+.workspace-topbar-secondary {
+  border-color: #cce4e0;
+  color: #0f766e;
+  background: #eff8f6;
+}
+.workspace-topbar-secondary:hover {
+  border-color: #a8d1ca;
+  color: #0b5f59;
+  background: #e4f3f0;
+}
+.workspace-search:focus-within { border-color: #72b8ae; box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1); }
+.workspace-main {
+  background:
+    radial-gradient(ellipse at 92% 0, rgba(20, 184, 166, 0.08), transparent 34%),
+    #f3f8f7;
+}
+.admin-main { background: #f3f8f7; }
+.workspace-main input:not([type="checkbox"]):not([type="radio"]):focus,
+.workspace-main select:focus,
+.workspace-main textarea:focus,
+.admin-main input:focus,
+.admin-main select:focus,
+.admin-main textarea:focus {
+  border-color: #0f9388;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1);
+}
+.workspace-main button:focus-visible,
+.workspace-topbar button:focus-visible,
+.workspace-sidebar a:focus-visible,
+.admin-main button:focus-visible,
+.admin-topbar button:focus-visible,
+.admin-sidebar a:focus-visible { outline-color: rgba(15, 118, 110, 0.48); }
+
+.workspace-app .bg-sky-600,
+.workspace-app .bg-blue-600,
+.workspace-app .bg-indigo-600,
+.admin-app .bg-sky-600,
+.admin-app .bg-blue-600,
+.admin-app .bg-indigo-600 { border-color: #0f766e; background-color: #0f766e; }
+.workspace-app [class~="hover:bg-sky-700"]:hover,
+.workspace-app [class~="hover:bg-blue-700"]:hover,
+.workspace-app [class~="hover:bg-indigo-700"]:hover,
+.admin-app [class~="hover:bg-sky-700"]:hover,
+.admin-app [class~="hover:bg-blue-700"]:hover,
+.admin-app [class~="hover:bg-indigo-700"]:hover { background-color: #0b5f59; }
+.workspace-app [class~="hover:bg-sky-50"]:hover,
+.workspace-app [class~="hover:bg-blue-50"]:hover,
+.admin-app [class~="hover:bg-sky-50"]:hover,
+.admin-app [class~="hover:bg-blue-50"]:hover { background-color: #eff8f6; }
+.workspace-app .text-sky-600,
+.workspace-app .text-sky-700,
+.workspace-app .text-blue-600,
+.workspace-app .text-blue-700,
+.workspace-app .text-indigo-600,
+.workspace-app .text-indigo-700,
+.workspace-app .text-purple-600,
+.workspace-app .text-purple-700,
+.admin-app .text-sky-600,
+.admin-app .text-sky-700,
+.admin-app .text-blue-600,
+.admin-app .text-blue-700,
+.admin-app .text-indigo-600,
+.admin-app .text-indigo-700,
+.admin-app .text-purple-600,
+.admin-app .text-purple-700 { color: #0f766e; }
+.workspace-app [class~="hover:text-sky-700"]:hover,
+.workspace-app [class~="hover:text-blue-700"]:hover,
+.workspace-app [class~="hover:text-indigo-700"]:hover,
+.workspace-app [class~="hover:text-purple-700"]:hover,
+.admin-app [class~="hover:text-sky-700"]:hover,
+.admin-app [class~="hover:text-blue-700"]:hover,
+.admin-app [class~="hover:text-indigo-700"]:hover,
+.admin-app [class~="hover:text-purple-700"]:hover { color: #0b5f59; }
+.workspace-app .bg-sky-50,
+.workspace-app .bg-blue-50,
+.workspace-app .bg-indigo-50,
+.workspace-app .bg-purple-50,
+.admin-app .bg-sky-50,
+.admin-app .bg-blue-50,
+.admin-app .bg-indigo-50,
+.admin-app .bg-purple-50 { background-color: #eff8f6; }
+.workspace-app .bg-sky-100,
+.workspace-app .bg-blue-100,
+.workspace-app .bg-indigo-100,
+.workspace-app .bg-purple-100,
+.admin-app .bg-sky-100,
+.admin-app .bg-blue-100,
+.admin-app .bg-indigo-100,
+.admin-app .bg-purple-100 { background-color: #e1f1ee; }
+.workspace-app .bg-sky-200,
+.workspace-app .bg-blue-200,
+.admin-app .bg-sky-200,
+.admin-app .bg-blue-200 { background-color: #c4e3de; }
+.workspace-app .border-sky-100,
+.workspace-app .border-sky-200,
+.workspace-app .border-blue-100,
+.workspace-app .border-blue-200,
+.admin-app .border-sky-100,
+.admin-app .border-sky-200,
+.admin-app .border-blue-100,
+.admin-app .border-blue-200 { border-color: #cce4e0; }
+.workspace-app [class~="focus:ring-sky-500"]:focus,
+.workspace-app [class~="focus-within:ring-sky-500"]:focus-within,
+.admin-app [class~="focus:ring-sky-500"]:focus,
+.admin-app [class~="focus-within:ring-sky-500"]:focus-within { --tw-ring-color: #0f766e; }
+.workspace-app input[type="checkbox"],
+.admin-app input[type="checkbox"] { accent-color: #0f766e; }
+
+.workspace-main .dashboard-eyebrow,
+.workspace-main .dashboard-panel-eyebrow,
+.workspace-main .reports-page-eyebrow,
+.workspace-main .report-analytics-eyebrow { color: #0f766e; }
+.workspace-main .dashboard-tone-blue .dashboard-metric-icon,
+.workspace-main .dashboard-tone-violet .dashboard-metric-icon,
+.workspace-main .dashboard-activity-icon.is-purchase,
+.workspace-main .dashboard-panel-icon,
+.workspace-main .dashboard-panel-icon-violet,
+.workspace-main .dashboard-empty-state > span,
+.workspace-main .report-visual-grid .reports-visual-entry-icon {
+  color: #0f766e;
+  background: #e6f4f1;
+}
+.workspace-main .dashboard-metric-card:hover .dashboard-metric-arrow,
+.workspace-main .dashboard-panel-link,
+.workspace-main .dashboard-empty-state a { color: #0f766e; }
+.workspace-main .dashboard-panel-link:hover { color: #0b5f59; }
+.workspace-main .dashboard-secondary-action:hover { border-color: #c5e3de; background: #eff8f6; }
+.workspace-main .dashboard-primary-action { border-color: #0f766e; }
+.workspace-main .report-chart-empty > svg,
+.workspace-main .report-pie-empty > svg { color: #0f766e; }
+.workspace-main .reports-visual-entry:hover,
+.workspace-main .reports-visual-entry.is-active {
+  border-color: #b6dcd5;
+  background: #eff8f6;
+  box-shadow: 0 8px 20px rgba(15, 118, 110, 0.11);
+}
+.workspace-main .report-chart-type-control button:hover { color: #0f766e; }
+.workspace-main .report-chart-type-control button.is-selected { color: #0f766e; }
+.workspace-main .report-analytics-controls input:focus,
+.workspace-main .report-analytics-controls select:focus { border-color: #0f9388; box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1); }

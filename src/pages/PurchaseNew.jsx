@@ -49,6 +49,15 @@ export default function PurchaseNew() {
       return
     }
 
+    const invalidItem = items.find(item => item.productId && (
+      !Number.isFinite(Number(item.qty)) || Number(item.qty) <= 0 ||
+      !Number.isFinite(Number(item.price)) || Number(item.price) <= 0
+    ))
+    if (invalidItem) {
+      setMessage({ type: 'error', text: 'Every purchase item needs a quantity and purchase price greater than zero.' })
+      return
+    }
+
     if (paymentMode === 'credit' && !selectedSupplier) {
       setMessage({ type: 'error', text: 'Please select a supplier for credit purchase' })
       return
@@ -132,11 +141,11 @@ export default function PurchaseNew() {
     if (showNewPartyForm && partyForm.phone.trim() && !isValidPhoneNumber(partyForm.phone)) {
       errors.partyPhone = 'Phone number must be exactly 10 digits'
     }
-    if (productForm.purchasePrice === '' || !Number.isFinite(purchasePrice) || purchasePrice < 0) {
-      errors.purchasePrice = 'Purchase price is required'
+    if (productForm.purchasePrice === '' || !Number.isFinite(purchasePrice) || purchasePrice <= 0) {
+      errors.purchasePrice = 'Enter a purchase price greater than zero'
     }
-    if (productForm.sellingPrice === '' || !Number.isFinite(sellingPrice) || sellingPrice < 0) {
-      errors.sellingPrice = 'Selling price is required'
+    if (productForm.sellingPrice === '' || !Number.isFinite(sellingPrice) || sellingPrice <= 0) {
+      errors.sellingPrice = 'Enter a selling price greater than zero'
     }
     if (productForm.quantity === '' || !Number.isFinite(quantity) || quantity <= 0) {
       errors.quantity = 'Quantity is required'
@@ -382,7 +391,7 @@ export default function PurchaseNew() {
                   className={`w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-sky-500 ${
                     productErrors.purchasePrice ? 'border-red-300' : ''
                   }`}
-                  min="0"
+                  min="0.01"
                   step="0.01"
                 />
                 {productErrors.purchasePrice && <p className="text-xs text-red-600 mt-1">{productErrors.purchasePrice}</p>}
@@ -397,7 +406,7 @@ export default function PurchaseNew() {
                   className={`w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-sky-500 ${
                     productErrors.sellingPrice ? 'border-red-300' : ''
                   }`}
-                  min="0"
+                  min="0.01"
                   step="0.01"
                 />
                 {productErrors.sellingPrice && <p className="text-xs text-red-600 mt-1">{productErrors.sellingPrice}</p>}

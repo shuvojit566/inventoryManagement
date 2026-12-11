@@ -7,27 +7,43 @@ export default function ProductsManagement() {
   const store = useStore()
   const [isAdding, setIsAdding] = useState(false)
   const [editId, setEditId] = useState(null)
-  const [form, setForm] = useState({ name: '', hsn: '', price: 0, stock: 0 })
+  const [form, setForm] = useState({ name: '', hsn: '', purchasePrice: '', sellingPrice: '', stock: '' })
   const [message, setMessage] = useState(null)
 
   const resetForm = () => {
-    setForm({ name: '', hsn: '', price: 0, stock: 0 })
+    setForm({ name: '', hsn: '', purchasePrice: '', sellingPrice: '', stock: '' })
     setIsAdding(false)
     setEditId(null)
   }
 
   const handleSubmit = async () => {
-    if (!form.name || form.price < 0 || form.stock < 0) {
-      setMessage({ type: 'error', text: 'Please fill all fields correctly' })
+    const purchasePrice = Number(form.purchasePrice)
+    const sellingPrice = Number(form.sellingPrice)
+    const stock = Number(form.stock)
+    if (
+      !form.name.trim() ||
+      form.purchasePrice === '' || !Number.isFinite(purchasePrice) || purchasePrice <= 0 ||
+      form.sellingPrice === '' || !Number.isFinite(sellingPrice) || sellingPrice <= 0 ||
+      form.stock === '' || !Number.isFinite(stock) || stock < 0 || (!editId && stock <= 0)
+    ) {
+      setMessage({ type: 'error', text: 'Enter a product name, valid purchase and selling prices, and a quantity greater than zero.' })
       return
     }
 
     try {
+      const product = {
+        ...form,
+        name: form.name.trim(),
+        purchasePrice,
+        sellingPrice,
+        price: sellingPrice,
+        stock,
+      }
       if (editId) {
-        await store.updateProduct(editId, form)
+        await store.updateProduct(editId, product)
         setMessage({ type: 'success', text: 'Product updated successfully' })
       } else {
-        await store.addProduct(form)
+        await store.addProduct(product)
         setMessage({ type: 'success', text: 'Product added successfully' })
       }
       resetForm()
@@ -38,7 +54,12 @@ export default function ProductsManagement() {
   }
 
   const handleEdit = (product) => {
-    setForm(product)
+    setForm({
+      ...product,
+      purchasePrice: product.purchasePrice ?? product.price ?? '',
+      sellingPrice: product.sellingPrice ?? product.price ?? '',
+      stock: product.stock ?? '',
+    })
     setEditId(product.id)
     setIsAdding(true)
   }
@@ -109,26 +130,42 @@ export default function ProductsManagement() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Price (₹)</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Purchase Price (₹)</label>
               <input
                 type="number"
-                value={form.price}
-                onChange={e => setForm({ ...form, price: parseFloat(e.target.value) || 0 })}
+                value={form.purchasePrice}
+                onChange={e => setForm({ ...form, purchasePrice: e.target.value })}
                 className="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-sky-500"
-                placeholder="0"
-                min="0"
+                placeholder="Required"
+                min="0.01"
                 step="0.01"
+                required
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Stock</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Selling Price (₹)</label>
+              <input
+                type="number"
+                value={form.sellingPrice}
+                onChange={e => setForm({ ...form, sellingPrice: e.target.value })}
+                className="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-sky-500"
+                placeholder="Required"
+                min="0.01"
+                step="0.01"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Quantity in Stock</label>
               <input
                 type="number"
                 value={form.stock}
-                onChange={e => setForm({ ...form, stock: parseInt(e.target.value) || 0 })}
+                onChange={e => setForm({ ...form, stock: e.target.value })}
                 className="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-sky-500"
-                placeholder="0"
-                min="0"
+                placeholder="Required"
+                min={editId ? '0' : '0.01'}
+                step="0.01"
+                required
               />
             </div>
           </div>
@@ -156,7 +193,7 @@ export default function ProductsManagement() {
             <tr className="bg-gray-50 border-b">
               <th className="px-4 py-3 text-left font-semibold text-gray-700">Name</th>
               <th className="px-4 py-3 text-left font-semibold text-gray-700">HSN</th>
-              <th className="px-4 py-3 text-right font-semibold text-gray-700">Price</th>
+              <th className="px-4 py-3 text-right font-semibold text-gray-700">Selling Price</th>
               <th className="px-4 py-3 text-center font-semibold text-gray-700">Stock</th>
               <th className="px-4 py-3 text-right font-semibold text-gray-700">Value</th>
               <th className="px-4 py-3 text-center font-semibold text-gray-700">Actions</th>
@@ -174,7 +211,7 @@ export default function ProductsManagement() {
                 <tr key={product.id} className="border-b hover:bg-gray-50">
                   <td className="px-4 py-3 font-medium text-gray-900">{product.name}</td>
                   <td className="px-4 py-3 text-gray-600">{product.hsn}</td>
-                  <td className="px-4 py-3 text-right">₹{toNumber(product.price).toFixed(2)}</td>
+                  <td className="px-4 py-3 text-right">₹{toNumber(product.sellingPrice || product.price).toFixed(2)}</td>
                   <td className="px-4 py-3 text-center">
                     <span
                       className={`px-2 py-1 rounded text-xs font-medium ${
@@ -189,7 +226,7 @@ export default function ProductsManagement() {
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right text-gray-600">
-                    ₹{toNumber(toNumber(product.price) * toNumber(product.stock)).toFixed(2)}
+                    ₹{toNumber(toNumber(product.sellingPrice || product.price) * toNumber(product.stock)).toFixed(2)}
                   </td>
                   <td className="px-4 py-3 text-center">
                     <div className="flex items-center justify-center gap-2">
@@ -229,7 +266,7 @@ export default function ProductsManagement() {
         <div className="bg-white border rounded-lg p-4">
           <p className="text-xs text-gray-600 font-medium">Inventory Value</p>
           <p className="text-2xl font-bold text-gray-900 mt-1">
-            ₹{toNumber(store.products.reduce((s, p) => s + toNumber(p.price) * toNumber(p.stock), 0)).toFixed(0)}
+            ₹{toNumber(store.products.reduce((s, p) => s + toNumber(p.sellingPrice || p.price) * toNumber(p.stock), 0)).toFixed(0)}
           </p>
         </div>
         <div className="bg-white border rounded-lg p-4">

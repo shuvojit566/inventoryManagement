@@ -175,7 +175,7 @@ function RowInput({
           type="number"
           value={row.qty}
           onChange={e => onChange(idx, { ...row, qty: parseFloat(e.target.value) || 0 })}
-          min="0"
+          min="0.01"
           step="0.01"
         />
       </td>
@@ -192,7 +192,7 @@ function RowInput({
           type="number"
           value={row.price}
           onChange={e => onChange(idx, { ...row, price: parseFloat(e.target.value) || 0 })}
-          min="0"
+          min="0.01"
           step="0.01"
         />
       </td>

@@ -115,7 +115,6 @@ export default function Landing() {
           </nav>
 
           <div className="landing-header-actions">
-            <Link to="/admin/login" className="landing-admin-link">Admin</Link>
             <Link to="/login" className="landing-login-link">Sign in</Link>
             <Link to="/register" className="landing-button landing-button-small">
               Get started <ArrowRight size={15} />
@@ -392,7 +391,6 @@ export default function Landing() {
           <p>Make every item count.</p>
           <div className="landing-footer-links">
             <Link to="/login">Sign in</Link>
-            <Link to="/admin/login">Admin portal</Link>
             <Link to="/register">Create account</Link>
           </div>
           <span className="landing-copyright">© 2026 EasyInventory</span>

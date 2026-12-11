@@ -276,6 +276,9 @@ function AdminGuestGuard({ children }) {
   if (currentUser && currentUser.role === 'ADMIN') {
     return <Navigate to="/admin/dashboard" replace />
   }
+  if (currentUser) {
+    return <Navigate to="/dashboard" replace />
+  }
   return children
 }
 

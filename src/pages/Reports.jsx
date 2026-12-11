@@ -30,8 +30,8 @@ function formatDate(value) {
 }
 
 const chartMetrics = [
-  { key: 'sales', label: 'Sales', color: '#397ff0' },
-  { key: 'purchases', label: 'Purchases', color: '#896be3' },
+  { key: 'sales', label: 'Sales', color: '#0f766e' },
+  { key: 'purchases', label: 'Purchases', color: '#5b8f8a' },
   { key: 'revenue', label: 'Total revenue', color: '#1aa878' },
   { key: 'expenses', label: 'Other expenses', color: '#e49a35' },
   { key: 'profit', label: 'Profit', color: '#37a86f' },
@@ -206,8 +206,8 @@ function ReportChart({ rows, series, chartType }) {
 
 function RevenuePieChart({ totals }) {
   const slices = [
-    { key: 'productRevenue', label: 'Product revenue', color: '#397ff0', value: totals.productRevenue },
-    { key: 'serviceRevenue', label: 'Service & other charges', color: '#896be3', value: totals.serviceRevenue },
+    { key: 'productRevenue', label: 'Product revenue', color: '#0f766e', value: totals.productRevenue },
+    { key: 'serviceRevenue', label: 'Service & other charges', color: '#5b8f8a', value: totals.serviceRevenue },
   ].filter(slice => slice.value > 0)
   const total = slices.reduce((sum, slice) => sum + slice.value, 0)
   const radius = 65

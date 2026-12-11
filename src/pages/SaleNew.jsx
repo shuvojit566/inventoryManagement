@@ -181,6 +181,15 @@ export default function SaleNew() {
       return
     }
 
+    const invalidItem = items.find(item => item.productId && (
+      !Number.isFinite(Number(item.qty)) || Number(item.qty) <= 0 ||
+      !Number.isFinite(Number(item.price)) || Number(item.price) <= 0
+    ))
+    if (invalidItem) {
+      setMessage({ type: 'error', text: 'Every sale item needs a quantity and selling price greater than zero.' })
+      return
+    }
+
     if (!selectedCustomer) {
       setMessage({ type: 'error', text: 'Please select a customer' })
       return

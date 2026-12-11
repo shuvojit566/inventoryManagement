@@ -698,6 +698,53 @@ server.use((req, res, next) => {
   next()
 })
 
+function isFiniteAmount(value) {
+  return (
+    (typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')) &&
+    Number.isFinite(Number(value))
+  )
+}
+
+function isPositiveAmount(value) {
+  return isFiniteAmount(value) && Number(value) > 0
+}
+
+server.use((req, res, next) => {
+  if (req.method !== 'POST') return next()
+
+  const body = req.body || {}
+  if (req.path === '/products') {
+    if (!String(body.name || '').trim()) {
+      return res.status(400).json({ error: 'Product name is required.' })
+    }
+    if (!isPositiveAmount(body.purchasePrice) || !isPositiveAmount(body.sellingPrice)) {
+      return res.status(400).json({ error: 'Purchase and selling prices must be greater than zero.' })
+    }
+    if (
+      !isFiniteAmount(body.stock) ||
+      Number(body.stock) < 0
+    ) {
+      return res.status(400).json({ error: 'A valid stock quantity is required.' })
+    }
+  }
+
+  if (req.path === '/sales' || req.path === '/purchases') {
+    const items = Array.isArray(body.items) ? body.items : []
+    if (!items.length || items.some(item =>
+      !item ||
+      !item.productId ||
+      !isPositiveAmount(item.qty) ||
+      !isPositiveAmount(item.price)
+    )) {
+      return res.status(400).json({
+        error: 'Add at least one product and enter a quantity and price greater than zero for every item.',
+      })
+    }
+  }
+
+  next()
+})
+
 server.use(router)
 
 const port = process.env.PORT || 4000

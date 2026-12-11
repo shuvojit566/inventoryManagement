@@ -112,10 +112,6 @@ export default function Login() {
             <Link to="/register" className="font-semibold text-sky-600 hover:text-sky-700">
               Create one
             </Link>
-            <span className="text-slate-400"> • </span>
-            <Link to="/admin/login" className="font-semibold text-sky-600 hover:text-sky-700">
-              Admin Login
-            </Link>
           </p>
         </div>
       </div>
