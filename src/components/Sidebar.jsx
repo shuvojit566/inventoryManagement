@@ -51,13 +51,18 @@ export default function Sidebar({ isOpen, onClose }) {
             )
           })}
         </nav>
-        <div className="workspace-sidebar-account">
+        <Link
+          to="/settings?tab=account"
+          onClick={onClose}
+          className="workspace-sidebar-account workspace-sidebar-account-link"
+          aria-label="Open account information"
+        >
           <span className="workspace-account-avatar">{(currentUser?.fullName || currentUser?.businessName || 'U').charAt(0).toUpperCase()}</span>
           <div className="workspace-account-copy">
             <strong>{currentUser?.businessName || currentUser?.fullName || 'My workspace'}</strong>
             <span>{currentUser?.role === 'MANAGER' ? 'Manager account' : 'Business account'}</span>
           </div>
-        </div>
+        </Link>
       </aside>
     </>
   )

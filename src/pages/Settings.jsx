@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import SettingsPanel from '../components/SettingsPanel'
 import DeleteAccountModal from '../components/DeleteAccountModal'
 import useStore from '../store/useStore'
@@ -6,7 +7,9 @@ import { toNumber } from '../utils/math'
 import { Settings as SettingsIcon, Package, Users, DollarSign, Trash2 } from 'lucide-react'
 
 export default function Settings() {
-  const [activeTab, setActiveTab] = useState('general')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requestedTab = searchParams.get('tab')
+  const [activeTab, setActiveTab] = useState(() => requestedTab === 'account' ? 'account' : 'general')
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
   const [managerForm, setManagerForm] = useState({ fullName: '', email: '', temporaryPassword: '' })
   const [managerFeedback, setManagerFeedback] = useState({ type: '', message: '' })
@@ -21,6 +24,17 @@ export default function Settings() {
     sales: store.sales.length,
     purchases: store.purchases.length,
     expenses: store.expenses.length,
+  }
+
+  const handleTabChange = tab => {
+    setActiveTab(tab)
+    const nextParams = new URLSearchParams(searchParams)
+    if (tab === 'account') {
+      nextParams.set('tab', 'account')
+    } else {
+      nextParams.delete('tab')
+    }
+    setSearchParams(nextParams, { replace: true })
   }
 
   const ManagementCard = ({ icon: Icon, title, description, action, actionText, loading = false }) => (
@@ -93,12 +107,18 @@ export default function Settings() {
     }
   }, [isOwner, store.currentUser?.id])
 
+  useEffect(() => {
+    if (requestedTab === 'account') {
+      setActiveTab('account')
+    }
+  }, [requestedTab])
+
   return (
     <div className="space-y-6">
       {/* Tab Navigation */}
       <div className="flex gap-2 border-b bg-white rounded-t-lg -m-4 mb-0 overflow-x-auto">
         <button
-          onClick={() => setActiveTab('general')}
+          onClick={() => handleTabChange('general')}
           className={`px-4 py-3 font-medium text-sm border-b-2 transition whitespace-nowrap ${
             activeTab === 'general'
               ? 'border-sky-600 text-sky-600'
@@ -109,7 +129,7 @@ export default function Settings() {
           General Settings
         </button>
         <button
-          onClick={() => setActiveTab('manage')}
+          onClick={() => handleTabChange('manage')}
           className={`px-4 py-3 font-medium text-sm border-b-2 transition whitespace-nowrap ${
             activeTab === 'manage'
               ? 'border-sky-600 text-sky-600'
@@ -120,7 +140,7 @@ export default function Settings() {
           Manage Data
         </button>
         <button
-          onClick={() => setActiveTab('account')}
+          onClick={() => handleTabChange('account')}
           className={`px-4 py-3 font-medium text-sm border-b-2 transition whitespace-nowrap ${
             activeTab === 'account'
               ? 'border-sky-600 text-sky-600'
