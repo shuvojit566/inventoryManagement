@@ -16,6 +16,7 @@ import {
   Search,
   Send,
   Settings,
+  TrendingUp,
 } from 'lucide-react'
 
 function formatMoney(value) {
@@ -25,6 +26,158 @@ function formatMoney(value) {
 function formatDate(value) {
   if (!value) return '-'
   return new Date(value).toLocaleDateString('en-GB')
+}
+
+const chartMetrics = [
+  { key: 'sales', label: 'Sales', color: '#397ff0' },
+  { key: 'purchases', label: 'Purchases', color: '#896be3' },
+  { key: 'revenue', label: 'Total revenue', color: '#1aa878' },
+  { key: 'expenses', label: 'Other expenses', color: '#e49a35' },
+  { key: 'profit', label: 'Profit', color: '#37a86f' },
+  { key: 'loss', label: 'Loss', color: '#e2606d' },
+]
+
+function getReportDateKey(value) {
+  return String(value || '').slice(0, 10)
+}
+
+function getChartBucket(dateKey, interval) {
+  const date = new Date(`${dateKey}T00:00:00.000Z`)
+  if (Number.isNaN(date.getTime())) return null
+
+  if (interval === 'month') {
+    return {
+      key: dateKey.slice(0, 7),
+      label: date.toLocaleDateString('en-IN', { month: 'short', year: '2-digit', timeZone: 'UTC' }),
+    }
+  }
+
+  if (interval === 'week') {
+    const start = new Date(date)
+    start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7))
+    const end = new Date(start)
+    end.setUTCDate(end.getUTCDate() + 6)
+    const key = start.toISOString().slice(0, 10)
+    const labelOptions = { day: 'numeric', month: 'short', timeZone: 'UTC' }
+    return {
+      key,
+      label: `${start.toLocaleDateString('en-IN', labelOptions)} – ${end.toLocaleDateString('en-IN', labelOptions)}`,
+    }
+  }
+
+  return {
+    key: dateKey,
+    label: date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }),
+  }
+}
+
+function ReportChart({ rows, series, chartType }) {
+  const width = 960
+  const height = 340
+  const left = 78
+  const right = 22
+  const top = 20
+  const bottom = 52
+  const plotWidth = width - left - right
+  const plotHeight = height - top - bottom
+  const values = rows.flatMap(row => series.map(metric => toNumber(row[metric.key])))
+  const maxValue = values.reduce((maximum, value) => Math.max(maximum, value), 1)
+  const labelStep = Math.max(1, Math.ceil(rows.length / 12))
+
+  const yForValue = value => top + plotHeight - (toNumber(value) / maxValue) * plotHeight
+  const xForIndex = index => left + (rows.length === 1 ? plotWidth / 2 : (index / (rows.length - 1)) * plotWidth)
+
+  return (
+    <svg
+      className="report-chart-svg"
+      viewBox={`0 0 ${width} ${height}`}
+      role="img"
+      aria-label={`${chartType === 'histogram' ? 'Histogram' : 'Polyline chart'} of selected business metrics`}
+    >
+      {[0, 1, 2, 3, 4].map(tick => {
+        const value = maxValue * (4 - tick) / 4
+        const y = top + (plotHeight * tick) / 4
+        return (
+          <g key={tick}>
+            <line x1={left} y1={y} x2={width - right} y2={y} className="report-chart-gridline" />
+            <text x={left - 10} y={y + 4} textAnchor="end" className="report-chart-axis-label">
+              {`₹${toNumber(value).toLocaleString('en-IN', { notation: 'compact', maximumFractionDigits: 1 })}`}
+            </text>
+          </g>
+        )
+      })}
+
+      {chartType === 'histogram' ? (
+        rows.map((row, rowIndex) => {
+          const groupWidth = plotWidth / rows.length
+          const barWidth = Math.max(1.5, Math.min(22, groupWidth / (series.length * 1.25)))
+          const totalWidth = barWidth * series.length
+          const groupStart = left + rowIndex * groupWidth + (groupWidth - totalWidth) / 2
+          return (
+            <g key={row.key}>
+              {series.map((metric, metricIndex) => {
+                const value = toNumber(row[metric.key])
+                const y = yForValue(value)
+                return (
+                  <rect
+                    key={metric.key}
+                    x={groupStart + metricIndex * barWidth}
+                    y={y}
+                    width={Math.max(1, barWidth - 2)}
+                    height={Math.max(0, top + plotHeight - y)}
+                    rx="2"
+                    fill={metric.color}
+                  >
+                    <title>{`${row.label} · ${metric.label}: ${formatMoney(value)}`}</title>
+                  </rect>
+                )
+              })}
+            </g>
+          )
+        })
+      ) : (
+        series.map(metric => (
+          <g key={metric.key}>
+            {rows.length > 1 && (
+              <polyline
+                points={rows.map((row, index) => `${xForIndex(index)},${yForValue(row[metric.key])}`).join(' ')}
+                fill="none"
+                stroke={metric.color}
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+            )}
+            {rows.map((row, index) => (
+              <circle
+                key={row.key}
+                cx={xForIndex(index)}
+                cy={yForValue(row[metric.key])}
+                r="3.5"
+                fill={metric.color}
+                stroke="white"
+                strokeWidth="1.5"
+              >
+                <title>{`${row.label} · ${metric.label}: ${formatMoney(row[metric.key])}`}</title>
+              </circle>
+            ))}
+          </g>
+        ))
+      )}
+
+      {rows.map((row, index) => {
+        if (index % labelStep !== 0 && index !== rows.length - 1) return null
+        const x = chartType === 'histogram'
+          ? left + index * (plotWidth / rows.length) + (plotWidth / rows.length) / 2
+          : xForIndex(index)
+        return (
+          <text key={row.key} x={x} y={height - 18} textAnchor="middle" className="report-chart-axis-label">
+            {row.label}
+          </text>
+        )
+      })}
+    </svg>
+  )
 }
 
 export default function Reports() {
@@ -40,6 +193,82 @@ export default function Reports() {
   const [toDate, setToDate] = useState(() => new Date().toISOString().split('T')[0])
   const [shareModalOpen, setShareModalOpen] = useState(false)
   const [selectedSale, setSelectedSale] = useState(null)
+  const [chartType, setChartType] = useState('histogram')
+  const [chartInterval, setChartInterval] = useState('day')
+  const [selectedChartMetrics, setSelectedChartMetrics] = useState(() => chartMetrics.map(metric => metric.key))
+
+  const chartRows = useMemo(() => {
+    const buckets = new Map()
+    const getRow = value => {
+      const dateKey = getReportDateKey(value)
+      if (dateKey.length !== 10 || (fromDate && dateKey < fromDate) || (toDate && dateKey > toDate)) return null
+      const bucket = getChartBucket(dateKey, chartInterval)
+      if (!bucket) return null
+
+      if (!buckets.has(bucket.key)) {
+        buckets.set(bucket.key, {
+          ...bucket,
+          sales: 0,
+          purchases: 0,
+          revenue: 0,
+          expenses: 0,
+        })
+      }
+      return buckets.get(bucket.key)
+    }
+
+    store.sales.forEach(sale => {
+      const row = getRow(sale.date)
+      if (!row) return
+      const serviceRevenue = [
+        sale.mechanicCharge,
+        sale.labourCharge,
+        sale.installationCharge,
+        sale.serviceCharge,
+        sale.otherCharges,
+      ].reduce((sum, value) => sum + toNumber(value), 0)
+      const productRevenue = (Array.isArray(sale.items) ? sale.items : [])
+        .reduce((sum, item) => sum + toNumber(item.amount), 0)
+
+      row.sales += toNumber(sale.total)
+      row.revenue += productRevenue + serviceRevenue
+    })
+
+    store.purchases.forEach(purchase => {
+      const row = getRow(purchase.date)
+      if (row) row.purchases += toNumber(purchase.total)
+    })
+
+    store.expenses.forEach(expense => {
+      const row = getRow(expense.date)
+      if (row) row.expenses += toNumber(expense.amount)
+    })
+
+    return Array.from(buckets.values())
+      .sort((a, b) => a.key.localeCompare(b.key))
+      .map(row => {
+        const net = row.sales - row.purchases - row.expenses
+        return {
+          ...row,
+          profit: Math.max(0, net),
+          loss: Math.max(0, -net),
+        }
+      })
+  }, [store.sales, store.purchases, store.expenses, fromDate, toDate, chartInterval])
+
+  const chartSummary = useMemo(() => {
+    const totals = chartRows.reduce((summaryRows, row) => ({
+      sales: summaryRows.sales + row.sales,
+      purchases: summaryRows.purchases + row.purchases,
+      revenue: summaryRows.revenue + row.revenue,
+      expenses: summaryRows.expenses + row.expenses,
+      profit: summaryRows.profit + row.profit,
+      loss: summaryRows.loss + row.loss,
+    }), { sales: 0, purchases: 0, revenue: 0, expenses: 0, profit: 0, loss: 0 })
+    return totals
+  }, [chartRows])
+
+  const visibleChartMetrics = chartMetrics.filter(metric => selectedChartMetrics.includes(metric.key))
 
   const salesRows = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -205,6 +434,7 @@ export default function Reports() {
               <option value="daybook">Day Book</option>
               <option value="balance">Balance Sheet</option>
               <option value="summary">Summary</option>
+              <option value="charts">Visual analytics</option>
             </select>
           </div>
 
@@ -430,6 +660,155 @@ export default function Reports() {
             </div>
           ))}
         </div>
+      )}
+
+      {reportType === 'charts' && (
+        <section className="report-analytics">
+          <div className="report-analytics-heading">
+            <div>
+              <span className="report-analytics-eyebrow"><BarChart3 size={14} /> BUSINESS PERFORMANCE</span>
+              <h2>Visual analytics</h2>
+              <p>Compare sales, purchases, revenue, expenses, and net results for the selected period.</p>
+            </div>
+          </div>
+
+          <div className="report-analytics-controls">
+            <label>
+              <span>From</span>
+              <input aria-label="Chart start date" type="date" value={fromDate} onChange={event => setFromDate(event.target.value)} />
+            </label>
+            <label>
+              <span>To</span>
+              <input aria-label="Chart end date" type="date" value={toDate} onChange={event => setToDate(event.target.value)} />
+            </label>
+            <label>
+              <span>Group by</span>
+              <select aria-label="Chart time grouping" value={chartInterval} onChange={event => setChartInterval(event.target.value)}>
+                <option value="day">Day</option>
+                <option value="week">Week</option>
+                <option value="month">Month</option>
+              </select>
+            </label>
+            <div className="report-chart-type-control" role="group" aria-label="Chart type">
+              <button type="button" className={chartType === 'histogram' ? 'is-selected' : ''} aria-pressed={chartType === 'histogram'} onClick={() => setChartType('histogram')}>
+                <BarChart3 size={15} /> Histogram
+              </button>
+              <button type="button" className={chartType === 'polyline' ? 'is-selected' : ''} aria-pressed={chartType === 'polyline'} onClick={() => setChartType('polyline')}>
+                <TrendingUp size={15} /> Polyline
+              </button>
+            </div>
+          </div>
+
+          <div className="report-chart-stats">
+            {chartMetrics.map(metric => (
+              <div className="report-chart-stat" key={metric.key} style={{ '--metric-color': metric.color }}>
+                <span>{metric.label}</span>
+                <strong>{formatMoney(chartSummary[metric.key])}</strong>
+              </div>
+            ))}
+          </div>
+
+          <div className="report-chart-card">
+            <div className="report-chart-card-heading">
+              <div>
+                <h3>{chartType === 'histogram' ? 'Performance histogram' : 'Performance polyline'}</h3>
+                <p>{chartRows.length} {chartInterval === 'day' ? 'day' : chartInterval} period{chartRows.length === 1 ? '' : 's'} in range</p>
+              </div>
+              <span className="report-chart-unit">Amounts in ₹</span>
+            </div>
+
+            <div className="report-chart-metric-filters" aria-label="Choose chart metrics">
+              {chartMetrics.map(metric => {
+                const isSelected = selectedChartMetrics.includes(metric.key)
+                return (
+                  <button
+                    type="button"
+                    key={metric.key}
+                    className={isSelected ? 'is-selected' : ''}
+                    aria-pressed={isSelected}
+                    onClick={() => setSelectedChartMetrics(current => (
+                      current.includes(metric.key)
+                        ? current.filter(key => key !== metric.key)
+                        : [...current, metric.key]
+                    ))}
+                  >
+                    <span style={{ backgroundColor: metric.color }} />
+                    {metric.label}
+                  </button>
+                )
+              })}
+            </div>
+
+            {chartRows.length === 0 ? (
+              <div className="report-chart-empty">
+                <BarChart3 size={24} />
+                <strong>No transactions in this date range</strong>
+                <p>Adjust the dates to include sales, purchases, or expenses.</p>
+              </div>
+            ) : visibleChartMetrics.length === 0 ? (
+              <div className="report-chart-empty">
+                <Filter size={22} />
+                <strong>Select at least one metric</strong>
+                <p>Use the metric filters above to add data to the chart.</p>
+              </div>
+            ) : (
+              <div className="report-chart-plot">
+                <ReportChart rows={chartRows} series={visibleChartMetrics} chartType={chartType} />
+              </div>
+            )}
+          </div>
+
+          <div className="report-chart-table-card">
+            <div className="report-chart-card-heading">
+              <div>
+                <h3>Period breakdown</h3>
+                <p>Detailed totals for the active date range and grouping.</p>
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="report-chart-table">
+                <thead>
+                  <tr>
+                    <th>Period</th>
+                    <th>Sales</th>
+                    <th>Purchases</th>
+                    <th>Total revenue</th>
+                    <th>Other expenses</th>
+                    <th>Profit</th>
+                    <th>Loss</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {chartRows.map(row => (
+                    <tr key={row.key}>
+                      <td>{row.label}</td>
+                      <td>{formatMoney(row.sales)}</td>
+                      <td>{formatMoney(row.purchases)}</td>
+                      <td>{formatMoney(row.revenue)}</td>
+                      <td>{formatMoney(row.expenses)}</td>
+                      <td>{formatMoney(row.profit)}</td>
+                      <td>{formatMoney(row.loss)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th>Total</th>
+                    <th>{formatMoney(chartSummary.sales)}</th>
+                    <th>{formatMoney(chartSummary.purchases)}</th>
+                    <th>{formatMoney(chartSummary.revenue)}</th>
+                    <th>{formatMoney(chartSummary.expenses)}</th>
+                    <th>{formatMoney(chartSummary.profit)}</th>
+                    <th>{formatMoney(chartSummary.loss)}</th>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+          <p className="report-chart-note">
+            Total revenue is calculated from product line amounts and service charges. Profit or loss is calculated per selected period as sales minus purchases and other expenses; totals sum positive and negative periods separately.
+          </p>
+        </section>
       )}
     </div>
   )
