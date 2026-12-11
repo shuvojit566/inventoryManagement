@@ -1,9 +1,19 @@
 const jsonServer = require('json-server')
 const crypto = require('crypto')
 const path = require('path')
+const fs = require('fs')
 
 const server = jsonServer.create()
-const router = jsonServer.router(path.join(__dirname, 'db.json'))
+const dbFile = process.env.DB_FILE
+  ? path.resolve(process.env.DB_FILE)
+  : path.join(__dirname, 'db.json')
+
+if (process.env.DB_FILE && !fs.existsSync(dbFile)) {
+  fs.mkdirSync(path.dirname(dbFile), { recursive: true })
+  fs.copyFileSync(path.join(__dirname, 'db.json'), dbFile)
+}
+
+const router = jsonServer.router(dbFile)
 const middlewares = jsonServer.defaults({})
 
 // Configure CORS with environment-specific settings
@@ -48,6 +58,10 @@ server.use((req, res, next) => {
 
 server.use(middlewares)
 server.use(jsonServer.bodyParser)
+
+server.get('/health', (req, res) => {
+  res.json({ status: 'ok' })
+})
 
 function hashPassword(password) {
   return crypto.createHash('sha256').update(password).digest('hex')

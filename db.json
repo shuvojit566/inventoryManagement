@@ -28,7 +28,7 @@
       "userId": "u1785069513601"
     },
     {
-      "stock": 31,
+      "stock": 35,
       "unit": "pcs",
       "gst": 0,
       "name": "Controller",
@@ -54,7 +54,7 @@
       "userId": "u1785069513601"
     },
     {
-      "stock": 13,
+      "stock": 12,
       "unit": "pcs",
       "gst": 0,
       "name": "Laptop",
@@ -145,6 +145,17 @@
       "balance": 0,
       "type": "selling",
       "id": "c1785310433638",
+      "userId": "u1785069513601"
+    },
+    {
+      "name": "Shuvojit Biswas",
+      "phone": "9002534571",
+      "email": "biswasshuvojit18@gmail.com",
+      "address": "VILL- SANERPUKUR , P.O- NADIA BISHNUPUR , P.S- KOTWALI, DIST- NADIA, PIN- 741103",
+      "gst": "dffgd5475",
+      "balance": 0,
+      "type": "selling",
+      "id": "c1796993606381",
       "userId": "u1785069513601"
     }
   ],
@@ -1418,6 +1429,96 @@
       "taxMode": "inclusive",
       "id": 1785320792790,
       "userId": "u1785069513601"
+    },
+    {
+      "date": "2026-12-11T00:00:00.000Z",
+      "customerId": "c1785073645519",
+      "phone": "8695847826",
+      "billingAddress": "",
+      "stateOfSupply": "",
+      "mechanicCharge": 0,
+      "labourCharge": 0,
+      "installationCharge": 0,
+      "serviceCharge": 0,
+      "otherCharges": 0,
+      "received": 0,
+      "balance": 3500,
+      "items": [
+        {
+          "productId": "p1785072846143",
+          "qty": 1,
+          "unit": "pcs",
+          "price": 3500,
+          "discount": 0,
+          "tax": 0,
+          "amount": 3500
+        }
+      ],
+      "total": 3500,
+      "paymentMode": "cash",
+      "taxMode": "exclusive",
+      "id": 1796992915403,
+      "userId": "u1785069513601"
+    },
+    {
+      "date": "2026-12-11T00:00:00.000Z",
+      "customerId": "c1785212406763",
+      "phone": "8695847826",
+      "billingAddress": "VILL- JAVA, P.O- MAHATPUR, P.S- KOTWALI, DIST- NADIA, PIN- 741164",
+      "stateOfSupply": "West Bengal",
+      "mechanicCharge": 0,
+      "labourCharge": 0,
+      "installationCharge": 0,
+      "serviceCharge": 0,
+      "otherCharges": 0,
+      "received": 65000,
+      "balance": 0,
+      "items": [
+        {
+          "productId": "p1785212253172",
+          "qty": 1,
+          "unit": "pcs",
+          "price": 65000,
+          "discount": 0,
+          "tax": 0,
+          "amount": 65000
+        }
+      ],
+      "total": 65000,
+      "paymentMode": "cash",
+      "taxMode": "exclusive",
+      "id": 1796993161344,
+      "userId": "u1785069513601"
+    },
+    {
+      "date": "2026-12-11T00:00:00.000Z",
+      "customerId": "c1796993606381",
+      "phone": "8695847826",
+      "billingAddress": "VILL- JAVA, P.O- MAHATPUR, P.S- KOTWALI, DIST- NADIA, PIN- 741164",
+      "stateOfSupply": "West Bengal",
+      "mechanicCharge": 0,
+      "labourCharge": 0,
+      "installationCharge": 0,
+      "serviceCharge": 0,
+      "otherCharges": 0,
+      "received": 150,
+      "balance": 0,
+      "items": [
+        {
+          "productId": "p1785072879876",
+          "qty": 1,
+          "unit": "pcs",
+          "price": 150,
+          "discount": 0,
+          "tax": 0,
+          "amount": 150
+        }
+      ],
+      "total": 150,
+      "paymentMode": "cash",
+      "taxMode": "exclusive",
+      "id": 1796993641363,
+      "userId": "u1785069513601"
     }
   ],
   "purchases": [
@@ -1540,6 +1641,35 @@
       "taxMode": "inclusive",
       "id": 1785318918365,
       "userId": "u1785069513601"
+    },
+    {
+      "date": "2026-12-11T12:47:10.835Z",
+      "supplierId": "c1785072755450",
+      "items": [
+        {
+          "productId": "p1785072879876",
+          "qty": 1,
+          "price": 100,
+          "unit": "pcs",
+          "discount": 0,
+          "tax": 0,
+          "amount": 100
+        },
+        {
+          "productId": "p1785072846143",
+          "qty": 5,
+          "price": 2500,
+          "unit": "pcs",
+          "discount": 0,
+          "tax": 0,
+          "amount": 12500
+        }
+      ],
+      "total": 12600,
+      "paymentMode": "cash",
+      "taxMode": "inclusive",
+      "id": 1796993230835,
+      "userId": "u1785069513601"
     }
   ],
   "expenses": [],
@@ -1581,7 +1711,7 @@
       "createdAt": "2026-01-01T00:00:00.000Z",
       "role": "ADMIN",
       "status": "active",
-      "lastLogin": "2026-09-09T14:40:50.057Z"
+      "lastLogin": "2026-12-11T12:37:00.377Z"
     },
     {
       "id": "u1785069513601",
@@ -1589,7 +1719,7 @@
       "businessName": "BTRAP",
       "email": "biswasshuvojit18@gmail.com",
       "phone": "8695847826",
-      "passwordHash": "2a19ac6ce41d62c142c0b96eadfccd4064694a76218a10750cf2a606fd9ad069",
+      "passwordHash": "e05f11320baafc99c7041de1ea485a8db94cb41d9ef997ea4dc9628f4ad41499",
       "gstNumber": "",
       "businessAddress": "VILL- JAVA, P.O- MAHATPUR, P.S- KOTWALI, DIST- NADIA, PIN- 741164",
       "businessType": "",

@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "npx vite build",
     "preview": "vite preview",
-    "json-server": "node server.js"
+    "json-server": "node server.js",
+    "start": "node server.js"
   },
   "dependencies": {
     "html2pdf.js": "^0.14.0",
