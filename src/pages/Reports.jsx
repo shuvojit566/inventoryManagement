@@ -6,6 +6,7 @@ import useStore from '../store/useStore'
 import { toNumber } from '../utils/math'
 import { printBill, formatBillForShare } from '../utils/billShare'
 import {
+  ArrowRight,
   BarChart3,
   Calendar,
   Download,
@@ -86,13 +87,27 @@ function ReportChart({ rows, series, chartType }) {
 
   const yForValue = value => top + plotHeight - (toNumber(value) / maxValue) * plotHeight
   const xForIndex = index => left + (rows.length === 1 ? plotWidth / 2 : (index / (rows.length - 1)) * plotWidth)
+  const getLinePath = metric => {
+    const points = rows.map((row, index) => ({
+      x: xForIndex(index),
+      y: yForValue(row[metric.key]),
+    }))
+    if (points.length < 2) return ''
+
+    return points.reduce((path, point, index) => {
+      if (index === 0) return `M ${point.x} ${point.y}`
+      const previous = points[index - 1]
+      const midpoint = (previous.x + point.x) / 2
+      return `${path} C ${midpoint} ${previous.y}, ${midpoint} ${point.y}, ${point.x} ${point.y}`
+    }, '')
+  }
 
   return (
     <svg
       className="report-chart-svg"
       viewBox={`0 0 ${width} ${height}`}
       role="img"
-      aria-label={`${chartType === 'histogram' ? 'Histogram' : 'Polyline chart'} of selected business metrics`}
+      aria-label={`${chartType === 'histogram' ? 'Histogram' : 'Line graph'} of selected business metrics`}
     >
       {[0, 1, 2, 3, 4].map(tick => {
         const value = maxValue * (4 - tick) / 4
@@ -121,12 +136,14 @@ function ReportChart({ rows, series, chartType }) {
                 return (
                   <rect
                     key={metric.key}
+                    className="report-chart-bar"
                     x={groupStart + metricIndex * barWidth}
                     y={y}
                     width={Math.max(1, barWidth - 2)}
                     height={Math.max(0, top + plotHeight - y)}
                     rx="2"
                     fill={metric.color}
+                    style={{ '--bar-delay': `${(rowIndex * series.length + metricIndex) * 35}ms` }}
                   >
                     <title>{`${row.label} · ${metric.label}: ${formatMoney(value)}`}</title>
                   </rect>
@@ -139,17 +156,23 @@ function ReportChart({ rows, series, chartType }) {
         series.map(metric => (
           <g key={metric.key}>
             {rows.length > 1 && (
-              <polyline
-                points={rows.map((row, index) => `${xForIndex(index)},${yForValue(row[metric.key])}`).join(' ')}
+              <path
+                className="report-chart-line"
+                d={getLinePath(metric)}
                 fill="none"
                 stroke={metric.color}
                 strokeWidth="2.5"
                 strokeLinejoin="round"
                 strokeLinecap="round"
-              />
+                pathLength="1"
+                style={{ '--line-delay': `${series.indexOf(metric) * 130}ms` }}
+              >
+                <title>{`${metric.label} · total: ${formatMoney(rows.reduce((sum, row) => sum + toNumber(row[metric.key]), 0))}`}</title>
+              </path>
             )}
             {rows.map((row, index) => (
               <circle
+                className="report-chart-point"
                 key={row.key}
                 cx={xForIndex(index)}
                 cy={yForValue(row[metric.key])}
@@ -157,6 +180,7 @@ function ReportChart({ rows, series, chartType }) {
                 fill={metric.color}
                 stroke="white"
                 strokeWidth="1.5"
+                style={{ '--point-delay': `${index * 35}ms` }}
               >
                 <title>{`${row.label} · ${metric.label}: ${formatMoney(row[metric.key])}`}</title>
               </circle>
@@ -177,6 +201,82 @@ function ReportChart({ rows, series, chartType }) {
         )
       })}
     </svg>
+  )
+}
+
+function RevenuePieChart({ totals }) {
+  const slices = [
+    { key: 'productRevenue', label: 'Product revenue', color: '#397ff0', value: totals.productRevenue },
+    { key: 'serviceRevenue', label: 'Service & other charges', color: '#896be3', value: totals.serviceRevenue },
+  ].filter(slice => slice.value > 0)
+  const total = slices.reduce((sum, slice) => sum + slice.value, 0)
+  const radius = 65
+  const circumference = 2 * Math.PI * radius
+  let offset = 0
+
+  return (
+    <div className="report-pie-card">
+      <div className="report-chart-card-heading">
+        <div>
+          <h3>Revenue mix</h3>
+          <p>Product sales compared with service charges</p>
+        </div>
+      </div>
+      {total <= 0 ? (
+        <div className="report-pie-empty">
+          <BarChart3 size={22} />
+          <strong>No revenue in this range</strong>
+          <span>Adjust the date filter to view the revenue mix.</span>
+        </div>
+      ) : (
+        <>
+          <svg className="report-pie-svg" viewBox="0 0 220 220" role="img" aria-label="Pie chart showing product and service revenue mix">
+            <circle className="report-pie-track" cx="110" cy="110" r={radius} />
+            <g transform="rotate(-90 110 110)">
+              {slices.map((slice, index) => {
+                const length = (slice.value / total) * circumference
+                const percentage = (slice.value / total) * 100
+                const sliceOffset = offset
+                offset += length
+                return (
+                  <circle
+                    className="report-pie-slice"
+                    key={slice.key}
+                    cx="110"
+                    cy="110"
+                    r={radius}
+                    fill="none"
+                    stroke={slice.color}
+                    strokeWidth="25"
+                    strokeDasharray={`${length} ${circumference - length}`}
+                    strokeDashoffset={-sliceOffset}
+                    style={{
+                      '--pie-circumference': circumference,
+                      '--pie-length': length,
+                      '--pie-delay': `${index * 150}ms`,
+                    }}
+                  >
+                    <title>{`${slice.label}: ${formatMoney(slice.value)} (${percentage.toFixed(1)}%)`}</title>
+                  </circle>
+                )
+              })}
+            </g>
+            <text x="110" y="104" textAnchor="middle" className="report-pie-total-label">TOTAL REVENUE</text>
+            <text x="110" y="126" textAnchor="middle" className="report-pie-total">{formatMoney(total)}</text>
+          </svg>
+          <div className="report-pie-legend">
+            {slices.map(slice => (
+              <div className="report-pie-legend-item" key={slice.key}>
+                <span className="report-pie-legend-dot" style={{ backgroundColor: slice.color }} />
+                <span>{slice.label}</span>
+                <strong>{formatMoney(slice.value)}</strong>
+                <small>{((slice.value / total) * 100).toFixed(1)}%</small>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
   )
 }
 
@@ -211,6 +311,8 @@ export default function Reports() {
           sales: 0,
           purchases: 0,
           revenue: 0,
+          productRevenue: 0,
+          serviceRevenue: 0,
           expenses: 0,
         })
       }
@@ -231,6 +333,8 @@ export default function Reports() {
         .reduce((sum, item) => sum + toNumber(item.amount), 0)
 
       row.sales += toNumber(sale.total)
+      row.productRevenue += productRevenue
+      row.serviceRevenue += serviceRevenue
       row.revenue += productRevenue + serviceRevenue
     })
 
@@ -261,10 +365,12 @@ export default function Reports() {
       sales: summaryRows.sales + row.sales,
       purchases: summaryRows.purchases + row.purchases,
       revenue: summaryRows.revenue + row.revenue,
+      productRevenue: summaryRows.productRevenue + row.productRevenue,
+      serviceRevenue: summaryRows.serviceRevenue + row.serviceRevenue,
       expenses: summaryRows.expenses + row.expenses,
       profit: summaryRows.profit + row.profit,
       loss: summaryRows.loss + row.loss,
-    }), { sales: 0, purchases: 0, revenue: 0, expenses: 0, profit: 0, loss: 0 })
+    }), { sales: 0, purchases: 0, revenue: 0, productRevenue: 0, serviceRevenue: 0, expenses: 0, profit: 0, loss: 0 })
     return totals
   }, [chartRows])
 
@@ -412,7 +518,25 @@ export default function Reports() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="reports-page space-y-4">
+      <div className="reports-page-heading">
+        <div>
+          <span className="reports-page-eyebrow">BUSINESS REPORTING</span>
+          <h1>Reports</h1>
+          <p>Review transactions, balances, and business performance.</p>
+        </div>
+        <button
+          type="button"
+          className={`reports-visual-entry ${reportType === 'charts' ? 'is-active' : ''}`}
+          onClick={() => setReportType('charts')}
+          aria-pressed={reportType === 'charts'}
+        >
+          <span className="reports-visual-entry-icon"><BarChart3 size={19} /></span>
+          <span><strong>Visual analytics</strong><small>Explore trends and revenue mix</small></span>
+          <ArrowRight size={17} />
+        </button>
+      </div>
+
       <div className="bg-white border rounded-lg shadow-sm">
         <div className="px-4 py-3 border-b flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3">
@@ -430,11 +554,11 @@ export default function Reports() {
               onChange={e => setReportType(e.target.value)}
               className="px-3 py-2 border rounded text-sm font-semibold"
             >
+              <option value="charts">Visual analytics</option>
               <option value="sales">Sale Invoices</option>
               <option value="daybook">Day Book</option>
               <option value="balance">Balance Sheet</option>
               <option value="summary">Summary</option>
-              <option value="charts">Visual analytics</option>
             </select>
           </div>
 
@@ -693,8 +817,8 @@ export default function Reports() {
               <button type="button" className={chartType === 'histogram' ? 'is-selected' : ''} aria-pressed={chartType === 'histogram'} onClick={() => setChartType('histogram')}>
                 <BarChart3 size={15} /> Histogram
               </button>
-              <button type="button" className={chartType === 'polyline' ? 'is-selected' : ''} aria-pressed={chartType === 'polyline'} onClick={() => setChartType('polyline')}>
-                <TrendingUp size={15} /> Polyline
+              <button type="button" className={chartType === 'line' ? 'is-selected' : ''} aria-pressed={chartType === 'line'} onClick={() => setChartType('line')}>
+                <TrendingUp size={15} /> Line graph
               </button>
             </div>
           </div>
@@ -708,54 +832,63 @@ export default function Reports() {
             ))}
           </div>
 
-          <div className="report-chart-card">
-            <div className="report-chart-card-heading">
-              <div>
-                <h3>{chartType === 'histogram' ? 'Performance histogram' : 'Performance polyline'}</h3>
-                <p>{chartRows.length} {chartInterval === 'day' ? 'day' : chartInterval} period{chartRows.length === 1 ? '' : 's'} in range</p>
+          <div className="report-visual-grid">
+            <div className="report-chart-card">
+              <div className="report-chart-card-heading">
+                <div>
+                  <h3>{chartType === 'histogram' ? 'Performance histogram' : 'Performance line graph'}</h3>
+                  <p>{chartRows.length} {chartInterval === 'day' ? 'day' : chartInterval} period{chartRows.length === 1 ? '' : 's'} in range</p>
+                </div>
+                <span className="report-chart-unit">Amounts in ₹</span>
               </div>
-              <span className="report-chart-unit">Amounts in ₹</span>
+
+              <div className="report-chart-metric-filters" aria-label="Choose chart metrics">
+                {chartMetrics.map(metric => {
+                  const isSelected = selectedChartMetrics.includes(metric.key)
+                  return (
+                    <button
+                      type="button"
+                      key={metric.key}
+                      className={isSelected ? 'is-selected' : ''}
+                      aria-pressed={isSelected}
+                      onClick={() => setSelectedChartMetrics(current => (
+                        current.includes(metric.key)
+                          ? current.filter(key => key !== metric.key)
+                          : [...current, metric.key]
+                      ))}
+                    >
+                      <span style={{ backgroundColor: metric.color }} />
+                      {metric.label}
+                    </button>
+                  )
+                })}
+              </div>
+
+              {chartRows.length === 0 ? (
+                <div className="report-chart-empty">
+                  <BarChart3 size={24} />
+                  <strong>No transactions in this date range</strong>
+                  <p>Adjust the dates to include sales, purchases, or expenses.</p>
+                </div>
+              ) : visibleChartMetrics.length === 0 ? (
+                <div className="report-chart-empty">
+                  <Filter size={22} />
+                  <strong>Select at least one metric</strong>
+                  <p>Use the metric filters above to add data to the chart.</p>
+                </div>
+              ) : (
+                <div className="report-chart-plot">
+                  <ReportChart
+                    key={`${chartType}-${chartInterval}-${fromDate}-${toDate}`}
+                    rows={chartRows}
+                    series={visibleChartMetrics}
+                    chartType={chartType}
+                  />
+                </div>
+              )}
             </div>
 
-            <div className="report-chart-metric-filters" aria-label="Choose chart metrics">
-              {chartMetrics.map(metric => {
-                const isSelected = selectedChartMetrics.includes(metric.key)
-                return (
-                  <button
-                    type="button"
-                    key={metric.key}
-                    className={isSelected ? 'is-selected' : ''}
-                    aria-pressed={isSelected}
-                    onClick={() => setSelectedChartMetrics(current => (
-                      current.includes(metric.key)
-                        ? current.filter(key => key !== metric.key)
-                        : [...current, metric.key]
-                    ))}
-                  >
-                    <span style={{ backgroundColor: metric.color }} />
-                    {metric.label}
-                  </button>
-                )
-              })}
-            </div>
-
-            {chartRows.length === 0 ? (
-              <div className="report-chart-empty">
-                <BarChart3 size={24} />
-                <strong>No transactions in this date range</strong>
-                <p>Adjust the dates to include sales, purchases, or expenses.</p>
-              </div>
-            ) : visibleChartMetrics.length === 0 ? (
-              <div className="report-chart-empty">
-                <Filter size={22} />
-                <strong>Select at least one metric</strong>
-                <p>Use the metric filters above to add data to the chart.</p>
-              </div>
-            ) : (
-              <div className="report-chart-plot">
-                <ReportChart rows={chartRows} series={visibleChartMetrics} chartType={chartType} />
-              </div>
-            )}
+            <RevenuePieChart totals={chartSummary} />
           </div>
 
           <div className="report-chart-table-card">
