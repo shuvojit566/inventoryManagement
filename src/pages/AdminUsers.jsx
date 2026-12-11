@@ -83,11 +83,11 @@ export default function AdminUsers() {
   })
 
   return (
-    <div className="min-h-screen flex">
+    <div className="admin-app min-h-screen flex">
       <AdminSidebar />
       <div className="flex-1 flex flex-col">
         <AdminTopbar />
-        <main className="p-6 overflow-auto flex-1 bg-slate-50">
+        <main className="admin-main p-6 overflow-auto flex-1 bg-slate-50">
           <div className="mb-6">
             <h1 className="text-3xl font-bold text-slate-900">User Management</h1>
             <p className="text-slate-600 mt-1">View, manage, and control user accounts</p>

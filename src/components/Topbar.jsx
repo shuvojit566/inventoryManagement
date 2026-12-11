@@ -144,19 +144,19 @@ export default function Topbar({ onOpenMenu }) {
   const showResults = isFocused && trimmedQuery.length > 0
 
   return (
-    <header className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b bg-white p-3 sm:p-4">
+    <header className="workspace-topbar sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b bg-white p-3 sm:p-4">
       <button type="button" onClick={onOpenMenu} className="rounded-lg border border-slate-200 p-2 text-slate-700 lg:hidden" aria-label="Open navigation"><Menu className="h-5 w-5" /></button>
       <div className="order-2 flex w-full gap-2 sm:order-none sm:w-auto sm:gap-3">
         <Link
           to="/sale/new"
-          className="flex flex-1 items-center justify-center gap-2 px-3 py-2 bg-sky-600 text-white rounded-lg hover:bg-sky-700 font-medium text-sm transition sm:flex-none sm:px-4"
+          className="workspace-topbar-primary flex flex-1 items-center justify-center gap-2 px-3 py-2 bg-sky-600 text-white rounded-lg hover:bg-sky-700 font-medium text-sm transition sm:flex-none sm:px-4"
         >
           <Plus className="w-4 h-4" />
           New Sale
         </Link>
         <Link
           to="/items"
-          className="flex flex-1 items-center justify-center gap-2 px-3 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-medium text-sm transition sm:flex-none sm:px-4"
+          className="workspace-topbar-secondary flex flex-1 items-center justify-center gap-2 px-3 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-medium text-sm transition sm:flex-none sm:px-4"
         >
           <Plus className="w-4 h-4" />
           Manage Items
@@ -164,7 +164,7 @@ export default function Topbar({ onOpenMenu }) {
       </div>
 
       <div className="relative order-3 w-full flex-1 lg:order-none lg:w-auto lg:max-w-2xl">
-        <div className="flex items-center gap-2 px-3 py-2 border rounded-lg bg-gray-50 focus-within:bg-white focus-within:ring-2 focus-within:ring-sky-500">
+        <div className="workspace-search flex items-center gap-2 px-3 py-2 border rounded-lg bg-gray-50 focus-within:bg-white focus-within:ring-2 focus-within:ring-sky-500">
           <Search className="w-4 h-4 text-gray-500 flex-shrink-0" />
           <input
             type="search"
@@ -172,7 +172,7 @@ export default function Topbar({ onOpenMenu }) {
             onChange={e => setQuery(e.target.value)}
             onFocus={() => setIsFocused(true)}
             placeholder="Search products, parties, sales, purchases..."
-            className="w-full bg-transparent text-sm outline-none placeholder:text-gray-400"
+            className="workspace-search-input w-full bg-transparent text-sm outline-none placeholder:text-gray-400"
           />
           {query && (
             <button
@@ -189,7 +189,7 @@ export default function Topbar({ onOpenMenu }) {
 
         {showResults && (
           <div
-            className="absolute left-0 right-0 mt-2 bg-white border rounded-lg shadow-lg overflow-hidden z-20"
+            className="workspace-search-results absolute left-0 right-0 mt-2 bg-white border rounded-lg shadow-lg overflow-hidden z-20"
             onMouseDown={e => e.preventDefault()}
           >
             <div className="max-h-96 overflow-y-auto">

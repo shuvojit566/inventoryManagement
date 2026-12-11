@@ -23,11 +23,11 @@ export default function AdminDashboard() {
 
   if (!stats) {
     return (
-      <div className="min-h-screen flex">
+      <div className="admin-app min-h-screen flex">
         <AdminSidebar />
         <div className="flex-1 flex flex-col">
           <AdminTopbar />
-          <main className="p-6 overflow-auto flex-1">
+          <main className="admin-main p-6 overflow-auto flex-1">
             <div className="flex items-center justify-center h-64">
               <p className="text-slate-500">Loading dashboard...</p>
             </div>
@@ -49,11 +49,11 @@ export default function AdminDashboard() {
   ]
 
   return (
-    <div className="min-h-screen flex">
+    <div className="admin-app min-h-screen flex">
       <AdminSidebar />
       <div className="flex-1 flex flex-col">
         <AdminTopbar />
-        <main className="p-6 overflow-auto flex-1 bg-slate-50">
+        <main className="admin-main p-6 overflow-auto flex-1 bg-slate-50">
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-slate-900">Dashboard</h1>
             <p className="text-slate-600 mt-1">Platform-wide system statistics and metrics</p>

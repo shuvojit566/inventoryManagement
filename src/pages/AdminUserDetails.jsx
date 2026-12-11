@@ -73,11 +73,11 @@ export default function AdminUserDetails() {
 
   if (loading && !user) {
     return (
-      <div className="min-h-screen flex">
+      <div className="admin-app min-h-screen flex">
         <AdminSidebar />
         <div className="flex-1 flex flex-col">
           <AdminTopbar />
-          <main className="p-6 flex items-center justify-center flex-1">
+          <main className="admin-main p-6 flex items-center justify-center flex-1">
             <p className="text-slate-500">Loading user details...</p>
           </main>
         </div>
@@ -87,11 +87,11 @@ export default function AdminUserDetails() {
 
   if (!user) {
     return (
-      <div className="min-h-screen flex">
+      <div className="admin-app min-h-screen flex">
         <AdminSidebar />
         <div className="flex-1 flex flex-col">
           <AdminTopbar />
-          <main className="p-6 flex items-center justify-center flex-1">
+          <main className="admin-main p-6 flex items-center justify-center flex-1">
             <p className="text-red-600">User not found</p>
           </main>
         </div>
@@ -102,11 +102,11 @@ export default function AdminUserDetails() {
   const stats = user.statistics || {}
 
   return (
-    <div className="min-h-screen flex">
+    <div className="admin-app min-h-screen flex">
       <AdminSidebar />
       <div className="flex-1 flex flex-col">
         <AdminTopbar />
-        <main className="p-6 overflow-auto flex-1 bg-slate-50">
+        <main className="admin-main p-6 overflow-auto flex-1 bg-slate-50">
           {/* Header */}
           <div className="flex items-center gap-4 mb-6">
             <button
