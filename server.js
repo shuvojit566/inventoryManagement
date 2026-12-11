@@ -14,6 +14,9 @@ if (process.env.DB_FILE && !fs.existsSync(dbFile)) {
 }
 
 const router = jsonServer.router(dbFile)
+if (!router.db.has('visitorFeedback').value()) {
+  router.db.set('visitorFeedback', []).write()
+}
 const middlewares = jsonServer.defaults({})
 
 // Configure CORS with environment-specific settings
@@ -61,6 +64,55 @@ server.use(jsonServer.bodyParser)
 
 server.get('/health', (req, res) => {
   res.json({ status: 'ok' })
+})
+
+function formatVisitorFeedback(item) {
+  const { id, name, rating, message, createdAt } = item
+  return { id, name, rating, message, createdAt }
+}
+
+server.get('/visitor-feedback', (req, res) => {
+  const items = router.db.get('visitorFeedback').value() || []
+  res.json(
+    items
+      .slice()
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      .map(formatVisitorFeedback)
+  )
+})
+
+server.post('/visitor-feedback', (req, res) => {
+  const body = req.body || {}
+  const name = typeof body.name === 'string' ? body.name.trim() : ''
+  const message = typeof body.message === 'string' ? body.message.trim() : ''
+  const email = typeof body.email === 'string' ? body.email.trim() : ''
+  const rating = body.rating === undefined || body.rating === null || body.rating === ''
+    ? null
+    : Number(body.rating)
+
+  if (!name || name.length > 80) {
+    return res.status(400).json({ error: 'Please enter a name of 1 to 80 characters.' })
+  }
+  if (!message || message.length > 1000) {
+    return res.status(400).json({ error: 'Please enter a message of 1 to 1000 characters.' })
+  }
+  if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+    return res.status(400).json({ error: 'Please enter a valid email address or leave it blank.' })
+  }
+  if (rating !== null && (!Number.isInteger(rating) || rating < 1 || rating > 5)) {
+    return res.status(400).json({ error: 'Rating must be a whole number from 1 to 5.' })
+  }
+
+  const item = {
+    id: `vf${Date.now()}${crypto.randomBytes(4).toString('hex')}`,
+    name,
+    email,
+    rating,
+    message,
+    createdAt: new Date().toISOString(),
+  }
+  router.db.get('visitorFeedback').push(item).write()
+  res.status(201).json(formatVisitorFeedback(item))
 })
 
 function hashPassword(password) {

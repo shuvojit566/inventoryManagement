@@ -372,6 +372,18 @@ export async function getDashboardStats() {
   return request('/admin/dashboard-stats')
 }
 
+export async function fetchVisitorFeedback() {
+  return request('/visitor-feedback')
+}
+
+export async function submitVisitorFeedback(feedback) {
+  return request('/visitor-feedback', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(feedback),
+  })
+}
+
 export function getTodayDateStr() {
   const d = new Date()
   return d.toISOString().split('T')[0]

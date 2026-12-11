@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -8,13 +8,18 @@ import {
   Check,
   CircleDollarSign,
   ClipboardList,
+  Home,
+  MessageCircle,
   Package,
+  Send,
   ShieldCheck,
   ShoppingCart,
   Sparkles,
+  Star,
   TrendingUp,
   Users,
 } from 'lucide-react'
+import { fetchVisitorFeedback, submitVisitorFeedback } from '../utils/api'
 
 const features = [
   {
@@ -40,6 +45,59 @@ const features = [
 const bars = [34, 48, 41, 63, 52, 72, 59, 83, 68, 91, 74, 100]
 
 export default function Landing() {
+  const [visitorFeedback, setVisitorFeedback] = useState([])
+  const [feedbackLoadError, setFeedbackLoadError] = useState('')
+  const [feedbackStatus, setFeedbackStatus] = useState(null)
+  const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false)
+  const [rating, setRating] = useState(0)
+
+  useEffect(() => {
+    let isCurrent = true
+    fetchVisitorFeedback()
+      .then(items => {
+        if (isCurrent) setVisitorFeedback(items)
+      })
+      .catch(() => {
+        if (isCurrent) setFeedbackLoadError('Feedback could not be loaded right now.')
+      })
+
+    return () => {
+      isCurrent = false
+    }
+  }, [])
+
+  const ratedFeedback = visitorFeedback.filter(item => item.rating)
+  const averageRating = ratedFeedback.length
+    ? visitorFeedback.reduce((sum, item) => sum + (Number(item.rating) || 0), 0) /
+      ratedFeedback.length
+    : null
+
+  async function handleFeedbackSubmit(event) {
+    event.preventDefault()
+    setFeedbackStatus(null)
+    setIsSubmittingFeedback(true)
+    const form = event.currentTarget
+    const formData = new FormData(form)
+
+    try {
+      const savedFeedback = await submitVisitorFeedback({
+        name: formData.get('name'),
+        email: formData.get('email'),
+        rating: rating || undefined,
+        message: formData.get('message'),
+      })
+      setVisitorFeedback(items => [savedFeedback, ...items])
+      setFeedbackLoadError('')
+      setFeedbackStatus({ type: 'success', text: 'Thanks for sharing! Your message is now visible to visitors.' })
+      setRating(0)
+      form.reset()
+    } catch (error) {
+      setFeedbackStatus({ type: 'error', text: error.message || 'Your message could not be sent. Please try again.' })
+    } finally {
+      setIsSubmittingFeedback(false)
+    }
+  }
+
   return (
     <div className="landing-page">
       <header className="landing-header">
@@ -50,8 +108,10 @@ export default function Landing() {
           </Link>
 
           <nav className="landing-nav" aria-label="Main navigation">
+            <Link to="/" className="landing-home-link"><Home size={14} /> Home</Link>
             <a href="#features">Features</a>
             <a href="#how-it-works">How it works</a>
+            <a href="#visitor-feedback">Feedback</a>
           </nav>
 
           <div className="landing-header-actions">
@@ -224,6 +284,103 @@ export default function Landing() {
             </div>
           </div>
         </section>
+
+        <section className="landing-feedback" id="visitor-feedback">
+          <div className="landing-section-heading">
+            <span className="landing-section-eyebrow"><MessageCircle size={14} /> QUESTIONS, RATINGS & FEEDBACK</span>
+            <h2>We’d love to hear from you.</h2>
+            <p>Ask a question or share your experience. Your message and name are public; your email stays private.</p>
+          </div>
+
+          <div className="landing-feedback-layout">
+            <form className="landing-feedback-form" id="visitor-feedback-form" onSubmit={handleFeedbackSubmit}>
+              <div className="landing-feedback-card-heading">
+                <span className="landing-feedback-card-icon"><Send size={17} /></span>
+                <div><h3>Leave a message</h3><p>Questions and suggestions are welcome.</p></div>
+              </div>
+              <div className="landing-feedback-fields">
+                <label>
+                  Name <span aria-hidden="true">*</span>
+                  <input name="name" type="text" autoComplete="name" maxLength="80" placeholder="Your name" required />
+                </label>
+                <label>
+                  Email <small>(optional, kept private)</small>
+                  <input name="email" type="email" autoComplete="email" maxLength="254" placeholder="you@example.com" />
+                </label>
+              </div>
+              <fieldset className="landing-rating-field">
+                <legend>Rate the site <small>(optional)</small></legend>
+                <div className="landing-rating-stars" role="group" aria-label="Site rating">
+                  {[1, 2, 3, 4, 5].map(value => (
+                    <button
+                      type="button"
+                      key={value}
+                      aria-pressed={rating === value}
+                      aria-label={`${value} ${value === 1 ? 'star' : 'stars'}`}
+                      onClick={() => setRating(value)}
+                    >
+                      <Star size={21} fill={value <= rating ? 'currentColor' : 'none'} />
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <label className="landing-feedback-message">
+                Message <span aria-hidden="true">*</span>
+                <textarea name="message" rows="4" maxLength="1000" placeholder="What would you like to ask or share?" required />
+              </label>
+              <p className="landing-feedback-privacy">Your name, message, and rating can be seen by other visitors. Email is never displayed.</p>
+              <button className="landing-button landing-feedback-submit" type="submit" disabled={isSubmittingFeedback}>
+                {isSubmittingFeedback ? 'Sending…' : 'Send message'} <Send size={15} />
+              </button>
+              {feedbackStatus ? (
+                <p className={`landing-feedback-status is-${feedbackStatus.type}`} role={feedbackStatus.type === 'error' ? 'alert' : 'status'}>
+                  {feedbackStatus.text}
+                </p>
+              ) : null}
+            </form>
+
+            <div className="landing-feedback-public">
+              <div className="landing-feedback-card-heading">
+                <span className="landing-feedback-card-icon landing-feedback-card-icon-violet"><MessageCircle size={17} /></span>
+                <div>
+                  <h3>Visitor feedback</h3>
+                  <p>
+                    {averageRating === null
+                      ? 'Be the first to rate the site'
+                      : `${averageRating.toFixed(1)} out of 5 from ${ratedFeedback.length} rating${ratedFeedback.length === 1 ? '' : 's'}`}
+                  </p>
+                </div>
+                {averageRating !== null ? (
+                  <span className="landing-feedback-average" aria-label={`Average rating ${averageRating.toFixed(1)} out of 5`}>
+                    <Star size={15} fill="currentColor" /> {averageRating.toFixed(1)}
+                  </span>
+                ) : null}
+              </div>
+              <div className="landing-feedback-list" aria-live="polite">
+                {feedbackLoadError ? <p className="landing-feedback-empty">{feedbackLoadError}</p> : null}
+                {!feedbackLoadError && visitorFeedback.length === 0 ? (
+                  <p className="landing-feedback-empty">No messages yet. Your feedback could be the first.</p>
+                ) : null}
+                {visitorFeedback.map(item => (
+                  <article className="landing-feedback-item" key={item.id}>
+                    <div className="landing-feedback-item-top">
+                      <strong>{item.name}</strong>
+                      <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleDateString()}</time>
+                    </div>
+                    {item.rating ? (
+                      <div className="landing-feedback-item-rating" aria-label={`${item.rating} out of 5 stars`}>
+                        {Array.from({ length: 5 }, (_, index) => (
+                          <Star key={index} size={12} fill={index < item.rating ? 'currentColor' : 'none'} />
+                        ))}
+                      </div>
+                    ) : null}
+                    <p>{item.message}</p>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
       <footer className="landing-footer">
@@ -241,6 +398,9 @@ export default function Landing() {
           <span className="landing-copyright">© 2026 EasyInventory</span>
         </div>
       </footer>
+      <a className="landing-chat-shortcut" href="#visitor-feedback-form" aria-label="Go to the questions and feedback form" title="Ask a question or leave feedback">
+        <MessageCircle size={22} />
+      </a>
     </div>
   )
 }

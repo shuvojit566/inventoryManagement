@@ -34,7 +34,7 @@ export default function AdminLogin() {
   }
 
   return (
-    <div className="admin-login-page min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 py-12 px-4 sm:px-6 lg:px-8 flex items-center">
+    <div className="business-auth-page admin-login-page min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 py-12 px-4 sm:px-6 lg:px-8 flex items-center">
       <div className="mx-auto max-w-md w-full">
         <div className="rounded-3xl bg-white px-8 py-10 shadow-2xl ring-1 ring-slate-200">
           <div className="mb-8 text-center">

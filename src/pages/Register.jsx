@@ -68,7 +68,7 @@ export default function Register() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="business-auth-page min-h-screen bg-slate-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-4xl">
         <div className="rounded-3xl bg-white px-8 py-10 shadow-lg ring-1 ring-slate-200">
           <div className="mb-8 text-center">
