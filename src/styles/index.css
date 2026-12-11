@@ -675,9 +675,23 @@ body { @apply bg-slate-50 text-slate-900 font-sans; overflow-x: hidden; }
   font-size: 11px;
 }
 
-.workspace-topbar-secondary { border-color: #dce8f8; color: #3e6ba8; background: #f2f7ff; box-shadow: none; }
+.workspace-topbar-secondary {
+  border-color: #dce8f8;
+  color: #3e6ba8;
+  background: #f2f7ff;
+  box-shadow: none;
+  transition: color 170ms ease, background 170ms ease, border-color 170ms ease, box-shadow 170ms ease, transform 170ms ease;
+}
 .workspace-topbar-primary:hover { background: #1768df; }
-.workspace-topbar-secondary:hover { color: #205da9; background: #e8f1ff; }
+.workspace-topbar-secondary:hover {
+  transform: translateY(-1px);
+  border-color: #b8d0f0;
+  color: #205da9;
+  background: #e8f1ff;
+  box-shadow: 0 5px 12px rgba(40, 120, 240, 0.12);
+}
+.workspace-topbar-secondary:active { transform: translateY(0); box-shadow: none; }
+.workspace-topbar-secondary:focus-visible { outline: 3px solid rgba(72, 143, 245, 0.4); outline-offset: 2px; }
 .workspace-search { min-height: 39px; border-color: #e4eaf2; border-radius: 10px; background: #f8fafd; }
 .workspace-search:focus-within { border-color: #87b2f3; box-shadow: 0 0 0 3px rgba(40, 120, 240, 0.1); }
 .workspace-search-input { color: #34445a; font-size: 11px; }

@@ -156,7 +156,7 @@ export default function Topbar({ onOpenMenu }) {
         </Link>
         <Link
           to="/items"
-          className="workspace-topbar-secondary flex flex-1 items-center justify-center gap-2 px-3 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-medium text-sm transition sm:flex-none sm:px-4"
+          className="workspace-topbar-secondary flex flex-1 items-center justify-center gap-2 px-3 py-2 rounded-lg font-medium text-sm transition sm:flex-none sm:px-4"
         >
           <Plus className="w-4 h-4" />
           Manage Items
