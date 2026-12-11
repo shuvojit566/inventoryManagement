@@ -25,7 +25,7 @@ export default function Sidebar({ isOpen, onClose }) {
   return (
     <>
       {isOpen && <button type="button" aria-label="Close navigation" onClick={onClose} className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden" />}
-      <aside className={`workspace-sidebar fixed inset-y-0 left-0 z-40 flex h-screen w-64 flex-col shadow-xl transition-transform duration-200 lg:sticky lg:top-0 lg:z-auto lg:translate-x-0 lg:shadow-none ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+      <aside className={`workspace-sidebar fixed inset-y-0 left-0 z-40 flex h-screen w-64 flex-col shadow-xl transition-transform duration-200 lg:translate-x-0 lg:shadow-none ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="workspace-sidebar-brand">
           <div className="workspace-sidebar-brand-row">
             <span className="workspace-sidebar-mark"><Box size={19} /></span>

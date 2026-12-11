@@ -291,11 +291,11 @@ function MainLayout({ children }) {
   }, [toastMessage, clearToast])
 
   return (
-    <div className="workspace-app min-h-screen flex overflow-x-hidden">
+    <div className="workspace-app h-screen flex overflow-hidden">
       <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
-      <div className="min-w-0 flex-1 flex flex-col">
+      <div className="workspace-content min-w-0 flex-1 flex flex-col">
         <Topbar onOpenMenu={() => setIsSidebarOpen(true)} />
-        <main className="workspace-main min-w-0 flex-1 overflow-auto p-3 sm:p-4">{children}</main>
+        <main className="workspace-main min-h-0 min-w-0 flex-1 overflow-y-auto p-3 sm:p-4">{children}</main>
       </div>
       {toastMessage ? (
         <div className="fixed bottom-4 left-4 right-4 z-50 max-w-sm rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 shadow-lg text-sm text-amber-900 flex items-start gap-3 sm:left-auto">
