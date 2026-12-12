@@ -4,6 +4,39 @@
 
 html, body, #root { height: 100%; }
 body { @apply bg-slate-50 text-slate-900 font-sans; overflow-x: hidden; }
+html { min-width: 320px; }
+.workspace-app { height: 100dvh; box-sizing: border-box; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+.landing-header { padding-top: env(safe-area-inset-top); }
+
+.pwa-install-prompt {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  left: max(1rem, env(safe-area-inset-left));
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 480px;
+  margin-left: auto;
+  padding: 14px;
+  border: 1px solid #dbe5e4;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.18);
+}
+.pwa-install-copy { display: grid; min-width: 0; flex: 1; gap: 3px; color: #334155; font-size: 13px; }
+.pwa-install-copy strong { color: #0f172a; font-size: 14px; }
+.pwa-install-copy span { color: #64748b; line-height: 1.4; }
+.pwa-install-button { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; padding: 9px 12px; border: 0; border-radius: 9px; color: #fff; background: #0f766e; font-size: 13px; font-weight: 650; }
+.pwa-install-dismiss { display: grid; flex: 0 0 auto; width: 32px; height: 32px; place-items: center; border: 0; border-radius: 8px; color: #64748b; background: transparent; }
+.pwa-install-button:focus-visible,
+.pwa-install-dismiss:focus-visible { outline: 2px solid #0f766e; outline-offset: 2px; }
+@media (max-width: 420px) {
+  .pwa-install-prompt { gap: 8px; padding: 11px; }
+  .pwa-install-copy { font-size: 12px; }
+  .pwa-install-button { padding: 9px; }
+}
 
 /* High-density form adjustments */
 .dense-input { @apply text-sm py-1.5 px-3 border rounded-sm; }

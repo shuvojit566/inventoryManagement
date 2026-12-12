@@ -2,6 +2,7 @@
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
+import InstallPrompt from './components/InstallPrompt'
 import useStore from './store/useStore'
 import './styles/index.css'
 
@@ -16,6 +17,7 @@ function Root() {
   return (
     <BrowserRouter>
       <App />
+      <InstallPrompt />
     </BrowserRouter>
   )
 }
