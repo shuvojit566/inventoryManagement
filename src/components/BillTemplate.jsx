@@ -10,7 +10,17 @@ function formatDate(dateStr) {
   return new Date(dateStr).toLocaleDateString('en-GB')
 }
 
+function formatTime(dateStr) {
+  if (!dateStr) return ''
+  const date = new Date(dateStr)
+  return Number.isNaN(date.getTime())
+    ? ''
+    : date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+}
+
 export default function BillTemplate({ sale, customer, items, business }) {
+  const isPurchase = Boolean(sale.supplierId && !sale.customerId)
+  const partyLabel = isPurchase ? 'Supplier' : 'Customer'
   const subtotal = items.reduce((sum, item) => sum + toNumber(item.amount), 0)
   const totalTax = items.reduce((sum, item) => sum + toNumber(item.tax), 0)
   const mechanicCharge = toNumber(sale.mechanicCharge || 0)
@@ -30,20 +40,26 @@ export default function BillTemplate({ sale, customer, items, business }) {
         {business?.address && <p className="text-xs text-gray-600 mt-1">{business.address}</p>}
         {business?.phone && <p className="text-xs text-gray-600">{business.phone}</p>}
         {business?.gst && <p className="text-xs text-gray-600">GST: {business.gst}</p>}
-        <h2 className="text-lg font-bold mt-3">INVOICE / BILL</h2>
+        <h2 className="text-lg font-bold mt-3">{isPurchase ? 'PURCHASE DETAILS' : 'INVOICE / BILL'}</h2>
       </div>
 
       {/* Invoice Details */}
       <div className="grid grid-cols-2 gap-8 mb-6 text-sm">
         <div>
           <p className="mb-2">
-            <span className="font-semibold">Invoice No:</span>
+            <span className="font-semibold">{isPurchase ? 'Purchase No:' : 'Invoice No:'}</span>
             <span className="ml-2 font-bold text-lg">{sale.id}</span>
           </p>
           <p className="mb-2">
             <span className="font-semibold">Date:</span>
             <span className="ml-2">{formatDate(sale.date)}</span>
           </p>
+          {sale.billingTime && (
+            <p className="mb-2">
+              <span className="font-semibold">Billing Time:</span>
+              <span className="ml-2">{formatTime(sale.billingTime)}</span>
+            </p>
+          )}
           <p>
             <span className="font-semibold">Payment Mode:</span>
             <span className="ml-2 capitalize">{sale.paymentMode || 'Cash'}</span>
@@ -52,7 +68,7 @@ export default function BillTemplate({ sale, customer, items, business }) {
 
         <div>
           <p className="mb-2">
-            <span className="font-semibold">Customer:</span>
+            <span className="font-semibold">{partyLabel}:</span>
             <span className="ml-2 font-bold text-base">{customer?.name || 'N/A'}</span>
           </p>
           {customer?.phone && (

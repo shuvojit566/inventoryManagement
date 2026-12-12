@@ -1,16 +1,25 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, Filter, Printer, Download, ArrowUpDown, Eye, X, Trash2 } from 'lucide-react'
+import { Search, Filter, Printer, Download, ArrowUpDown, Eye, X, Trash2, Share2 } from 'lucide-react'
 import html2pdf from 'html2pdf.js'
 import * as XLSX from 'xlsx'
 import useStore from '../store/useStore'
 import { toNumber } from '../utils/math'
+import BillShareModal from '../components/BillShareModal'
 
 const PAGE_SIZES = [10, 20, 50]
 
 function formatDate(value) {
   if (!value) return '-'
   return new Date(value).toLocaleDateString('en-GB')
+}
+
+function formatTime(value) {
+  if (!value) return ''
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? ''
+    : date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 }
 
 function downloadCsv(headers, rows, filename) {
@@ -47,6 +56,7 @@ export default function TransactionHistory({ type }) {
   const [pageSize, setPageSize] = useState(PAGE_SIZES[0])
   const [currentPage, setCurrentPage] = useState(1)
   const [selectedRecord, setSelectedRecord] = useState(null)
+  const [shareRecord, setShareRecord] = useState(null)
   const [message, setMessage] = useState(null)
   const [deleteLoading, setDeleteLoading] = useState(false)
   const tableRef = useRef(null)
@@ -301,6 +311,7 @@ export default function TransactionHistory({ type }) {
             ${logo ? `<img src="${logo}" class="logo" />` : ''}
             <div><strong>Invoice:</strong> ${record.invoice}</div>
             <div><strong>Date:</strong> ${record.date ? record.date.slice(0,10) : ''}</div>
+            ${record.billingTime ? `<div><strong>Billing Time:</strong> ${formatTime(record.billingTime)}</div>` : ''}
             <div><strong>Payment:</strong> ${record.paymentMode || ''}</div>
             <div><strong>Status:</strong> ${record.balance === 0 || balance === 0 ? 'Paid' : 'Pending'}</div>
           </div>
@@ -609,7 +620,10 @@ export default function TransactionHistory({ type }) {
                     onClick={() => setSelectedRecord(record)}
                   >
                     <td className="px-4 py-3 font-medium">{record.invoice}</td>
-                    <td className="px-4 py-3 text-slate-600">{formatDate(record.date)}</td>
+                    <td className="px-4 py-3 text-slate-600">
+                      <div>{formatDate(record.date)}</div>
+                      {record.billingTime && <div className="text-xs text-slate-400">{formatTime(record.billingTime)}</div>}
+                    </td>
                     <td className="px-4 py-3">{record.partyName}</td>
                     <td className="px-4 py-3 text-slate-600">{record.itemSummary || '-'}</td>
                     <td className="px-4 py-3 text-slate-600">₹{record.total.toFixed(2)}</td>
@@ -639,6 +653,16 @@ export default function TransactionHistory({ type }) {
                       >
                         <Printer className="w-4 h-4" />
                         Print
+                      </button>
+                      <button
+                        type="button"
+                        onClick={e => { e.stopPropagation(); setShareRecord(record) }}
+                        className="inline-flex items-center gap-1 text-sky-700 hover:text-sky-900 ml-2"
+                        aria-label={`Share ${isSales ? 'sale' : 'purchase'} ${record.invoice}`}
+                        title={`Share ${isSales ? 'sale' : 'purchase'} details`}
+                      >
+                        <Share2 className="w-4 h-4" />
+                        Share
                       </button>
                     </td>
                   </tr>
@@ -734,6 +758,9 @@ export default function TransactionHistory({ type }) {
                   <div>
                     <div className="font-semibold text-slate-800">Date</div>
                     <div>{formatDate(selectedRecord.date)}</div>
+                    {selectedRecord.billingTime && (
+                      <div className="text-xs text-slate-500">Billing time: {formatTime(selectedRecord.billingTime)}</div>
+                    )}
                   </div>
                   <div>
                     <div className="font-semibold text-slate-800">{partyLabel}</div>
@@ -1013,6 +1040,20 @@ export default function TransactionHistory({ type }) {
           )}
 
         </div>
+      )}
+
+      {shareRecord && (
+        <BillShareModal
+          isOpen
+          onClose={() => setShareRecord(null)}
+          sale={shareRecord}
+          transactionType={isSales ? 'sales' : 'purchases'}
+          storeData={{
+            products: store.products,
+            customers: store.customers,
+            businesses: store.businesses,
+          }}
+        />
       )}
     </div>
   )

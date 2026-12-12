@@ -50,11 +50,11 @@ export default function PurchaseNew() {
     }
 
     const invalidItem = items.find(item => item.productId && (
-      !Number.isFinite(Number(item.qty)) || Number(item.qty) <= 0 ||
+      !Number.isInteger(Number(item.qty)) || Number(item.qty) <= 0 ||
       !Number.isFinite(Number(item.price)) || Number(item.price) <= 0
     ))
     if (invalidItem) {
-      setMessage({ type: 'error', text: 'Every purchase item needs a quantity and purchase price greater than zero.' })
+      setMessage({ type: 'error', text: 'Every purchase item needs a whole-number quantity and purchase price greater than zero.' })
       return
     }
 
@@ -65,8 +65,10 @@ export default function PurchaseNew() {
 
     setLoading(true)
     try {
+      const billingTime = new Date().toISOString()
       const purchase = {
-        date: new Date().toISOString(),
+        date: billingTime,
+        billingTime,
         supplierId: selectedSupplier || '',
         items: items
           .filter(item => item.productId)
@@ -147,8 +149,8 @@ export default function PurchaseNew() {
     if (productForm.sellingPrice === '' || !Number.isFinite(sellingPrice) || sellingPrice <= 0) {
       errors.sellingPrice = 'Enter a selling price greater than zero'
     }
-    if (productForm.quantity === '' || !Number.isFinite(quantity) || quantity <= 0) {
-      errors.quantity = 'Quantity is required'
+    if (productForm.quantity === '' || !Number.isInteger(quantity) || quantity <= 0) {
+      errors.quantity = 'Enter a whole quantity greater than zero'
     }
     if (productForm.gst !== '' && (!Number.isFinite(gst) || gst < 0)) {
       errors.gst = 'GST cannot be negative'
@@ -251,18 +253,12 @@ export default function PurchaseNew() {
         </div>
       </div>
 
-      {message && (
+      {message?.type === 'error' && (
         <div
-          className={`rounded-lg p-4 flex items-start gap-3 ${
-            message.type === 'error' ? 'bg-red-50 border border-red-200' : 'bg-green-50 border border-green-200'
-          }`}
+          className="rounded-lg p-4 flex items-start gap-3 bg-red-50 border border-red-200"
         >
-          {message.type === 'error' ? (
-            <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-          ) : (
-            <Check className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
-          )}
-          <p className={`text-sm ${message.type === 'error' ? 'text-red-800' : 'text-green-800'}`}>
+          <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+          <p className="text-sm text-red-800">
             {message.text}
           </p>
         </div>
@@ -391,8 +387,9 @@ export default function PurchaseNew() {
                   className={`w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-sky-500 ${
                     productErrors.purchasePrice ? 'border-red-300' : ''
                   }`}
-                  min="0.01"
-                  step="0.01"
+                  min="1"
+                  step="1"
+                  inputMode="numeric"
                 />
                 {productErrors.purchasePrice && <p className="text-xs text-red-600 mt-1">{productErrors.purchasePrice}</p>}
               </div>
@@ -499,6 +496,13 @@ export default function PurchaseNew() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {message?.type === 'success' && (
+        <div className="rounded-lg border border-green-200 bg-green-50 p-4 flex items-center gap-3">
+          <Check className="w-5 h-5 text-green-600 flex-shrink-0" />
+          <p className="text-sm text-green-800">{message.text}</p>
         </div>
       )}
 

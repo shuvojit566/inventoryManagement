@@ -1,19 +1,22 @@
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { X, Mail, MessageCircle, Copy, Check } from 'lucide-react'
-import { generateBillShareURL, shareViaWhatsApp, shareViaEmail, generateWhatsAppText, generateEmailContent, shareBillAsPdf } from '../utils/billShare'
+import { generateBillShareURL, formatBillForShare, shareViaWhatsApp, shareViaEmail, generateWhatsAppText, generateEmailContent, shareBillAsPdf } from '../utils/billShare'
 import { sanitizePhoneInput, isValidPhoneNumber } from '../utils/phone'
 
-export default function BillShareModal({ isOpen, onClose, sale, storeData }) {
+export default function BillShareModal({ isOpen, onClose, sale, storeData, transactionType = 'sales' }) {
+  const isPurchase = transactionType === 'purchases' || Boolean(sale.supplierId && !sale.customerId)
+  const partyId = isPurchase ? sale.supplierId : sale.customerId
+  const party = storeData?.customers?.find(customer => customer.id === partyId)
   const [copied, setCopied] = useState(false)
-  const [email, setEmail] = useState(storeData?.customers?.find(c => c.id === sale.customerId)?.email || '')
-  const [phone, setPhone] = useState(sanitizePhoneInput(storeData?.customers?.find(c => c.id === sale.customerId)?.phone || ''))
+  const [email, setEmail] = useState(party?.email || '')
+  const [phone, setPhone] = useState(sanitizePhoneInput(party?.phone || ''))
   const [error, setError] = useState(null)
   const [successMessage, setSuccessMessage] = useState(null)
+  const formattedBill = useMemo(() => formatBillForShare(sale, storeData), [sale, storeData])
+  const billURL = useMemo(() => generateBillShareURL(sale, storeData), [sale, storeData])
+  const documentLabel = isPurchase ? 'Purchase Details' : 'Bill'
 
   if (!isOpen) return null
-
-  const customer = storeData?.customers?.find(c => c.id === sale.customerId)
-  const billURL = generateBillShareURL(sale.id, storeData)
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(billURL)
@@ -21,7 +24,7 @@ export default function BillShareModal({ isOpen, onClose, sale, storeData }) {
     setTimeout(() => setCopied(false), 2000)
   }
 
-  const handleShareWhatsApp = async () => {
+  const handleShareWhatsApp = () => {
     if (!phone) {
       setError('Please enter a phone number')
       return
@@ -31,49 +34,14 @@ export default function BillShareModal({ isOpen, onClose, sale, storeData }) {
       return
     }
 
-    setError(null)
-    const formattedBill = {
-      ...sale,
-      items: sale.items.map(item => ({
-        ...item,
-        productName: storeData.products.find(p => p.id === item.productId)?.name || 'Unknown',
-      })),
-      customer,
-    }
-
     try {
-      // Try to share as PDF first
-      const res = await shareBillAsPdf(formattedBill)
-      if (res && res.shared) {
-        setSuccessMessage('Opening share sheet...')
-        setTimeout(() => setSuccessMessage(null), 2000)
-        return
-      }
-
-      if (res && res.downloaded) {
-        setSuccessMessage('PDF downloaded — attach it to WhatsApp to share')
-        setTimeout(() => setSuccessMessage(null), 3000)
-        return
-      }
-
-      if (res && res.error) {
-        console.error('shareBillAsPdf error:', res.error)
-        // fallthrough to fallback below
-      }
-    } catch (err) {
-      console.error('shareBillAsPdf threw:', err)
-      // continue to fallback
-    }
-
-    // Fallback: share link via wa.me if PDF couldn't be shared
-    try {
-      const text = generateWhatsAppText(formattedBill, billURL)
+      setError(null)
+      const text = generateWhatsAppText(formattedBill)
       shareViaWhatsApp(phone, text)
-      setSuccessMessage('Opening WhatsApp with link (fallback)')
+      setSuccessMessage(`Opening WhatsApp with ${isPurchase ? 'purchase' : 'billing'} details...`)
       setTimeout(() => setSuccessMessage(null), 2000)
     } catch (err) {
-      console.error('Fallback shareViaWhatsApp failed:', err)
-      setError('Failed to share via WhatsApp — please try downloading the PDF and share manually')
+      setError('Failed to open WhatsApp. Please try again or share the PDF manually.')
     }
   }
 
@@ -84,15 +52,7 @@ export default function BillShareModal({ isOpen, onClose, sale, storeData }) {
     }
     try {
       setError(null)
-      const formattedBill = {
-        ...sale,
-        items: sale.items.map(item => ({
-          ...item,
-          productName: storeData.products.find(p => p.id === item.productId)?.name || 'Unknown',
-        })),
-        customer,
-      }
-      const { subject, body } = generateEmailContent(formattedBill, billURL)
+      const { subject, body } = generateEmailContent(formattedBill)
       shareViaEmail(email, subject, body)
       setSuccessMessage('Opening email client...')
       setTimeout(() => setSuccessMessage(null), 2000)
@@ -106,7 +66,7 @@ export default function BillShareModal({ isOpen, onClose, sale, storeData }) {
       <div className="bg-white rounded-lg shadow-xl max-w-md w-full">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b">
-          <h3 className="text-lg font-semibold text-gray-900">Share Bill</h3>
+          <h3 className="text-lg font-semibold text-gray-900">Share {documentLabel}</h3>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
             <X className="w-5 h-5" />
           </button>
@@ -177,14 +137,6 @@ export default function BillShareModal({ isOpen, onClose, sale, storeData }) {
                 onClick={async () => {
                   try {
                     setError(null)
-                    const formattedBill = {
-                      ...sale,
-                      items: sale.items.map(item => ({
-                        ...item,
-                        productName: storeData.products.find(p => p.id === item.productId)?.name || 'Unknown',
-                      })),
-                      customer,
-                    }
                     const res = await shareBillAsPdf(formattedBill)
                     if (res && res.shared) {
                       setSuccessMessage('Shared via native share sheet')

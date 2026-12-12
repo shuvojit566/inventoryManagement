@@ -4,6 +4,20 @@ import { Download, Printer, ArrowLeft } from 'lucide-react'
 import BillTemplate from '../components/BillTemplate'
 import { retrieveBillFromToken, printBill, formatBillForShare } from '../utils/billShare'
 
+function getDocumentNumber(id, isPurchase) {
+  const prefix = isPurchase ? 'PUR-' : 'INV-'
+  const value = String(id || '')
+  return value.toUpperCase().startsWith(prefix) ? value : `${prefix}${value}`
+}
+
+function formatBillingTime(value) {
+  if (!value) return ''
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? ''
+    : date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+}
+
 export default function BillView() {
   const { token } = useParams()
   const [bill, setBill] = useState(null)
@@ -39,9 +53,12 @@ export default function BillView() {
     if (bill) {
       // Generate HTML and download as PDF
       const printWindow = window.open('', '', 'height=800,width=900')
-      const customer = bill.storeData?.customers?.find(c => c.id === bill.customerId)
+      const isPurchase = Boolean(bill.supplierId && !bill.customerId)
+      const documentNumber = getDocumentNumber(bill.id, isPurchase)
+      const partyId = isPurchase ? bill.supplierId : bill.customerId
+      const customer = bill.storeData?.customers?.find(c => c.id === partyId)
       const business = bill.storeData?.businesses?.[0] || {}
-      const items = bill.items.map(item => ({
+      const items = (Array.isArray(bill.items) ? bill.items : []).map(item => ({
         ...item,
         productName: bill.storeData?.products?.find(p => p.id === item.productId)?.name || 'Unknown',
       }))
@@ -50,7 +67,7 @@ export default function BillView() {
         <html>
         <head>
           <meta charset="UTF-8">
-          <title>Invoice-${bill.id}</title>
+          <title>${documentNumber}</title>
           <style>
             * { margin: 0; padding: 0; box-sizing: border-box; }
             body { font-family: Arial, sans-serif; font-size: 12px; color: #333; }
@@ -77,16 +94,17 @@ export default function BillView() {
               ${business.address ? `<p>${business.address}</p>` : ''}
               ${business.phone ? `<p>Phone: ${business.phone}</p>` : ''}
               ${business.gst ? `<p>GST: ${business.gst}</p>` : ''}
-              <div class="title">INVOICE / BILL</div>
+              <div class="title">${isPurchase ? 'PURCHASE DETAILS' : 'INVOICE / BILL'}</div>
             </div>
             <div class="details">
               <div>
-                <p>Invoice No: <strong>${bill.id}</strong></p>
+                <p>${isPurchase ? 'Purchase' : 'Invoice'} No: <strong>${documentNumber}</strong></p>
                 <p>Date: ${new Date(bill.date).toLocaleDateString('en-GB')}</p>
+                ${bill.billingTime ? `<p>Billing Time: ${formatBillingTime(bill.billingTime)}</p>` : ''}
                 <p>Payment Mode: ${bill.paymentMode || 'Cash'}</p>
               </div>
               <div>
-                <p>Customer: <strong>${customer?.name || 'N/A'}</strong></p>
+                <p>${isPurchase ? 'Supplier' : 'Customer'}: <strong>${customer?.name || 'N/A'}</strong></p>
                 ${customer?.phone ? `<p>Phone: ${customer.phone}</p>` : ''}
                 ${customer?.address ? `<p>Address: ${customer.address}</p>` : ''}
               </div>
@@ -167,9 +185,12 @@ export default function BillView() {
 
   if (!bill) return null
 
-  const customer = bill.storeData?.customers?.find(c => c.id === bill.customerId)
+  const isPurchase = Boolean(bill.supplierId && !bill.customerId)
+  const documentNumber = getDocumentNumber(bill.id, isPurchase)
+  const partyId = isPurchase ? bill.supplierId : bill.customerId
+  const customer = bill.storeData?.customers?.find(c => c.id === partyId)
   const business = bill.storeData?.businesses?.[0] || {}
-  const items = bill.items.map(item => ({
+  const items = (Array.isArray(bill.items) ? bill.items : []).map(item => ({
     ...item,
     productName: bill.storeData?.products?.find(p => p.id === item.productId)?.name || 'Unknown',
   }))
@@ -204,7 +225,7 @@ export default function BillView() {
 
       {/* Bill Display */}
       <div className="flex items-center justify-center py-8 print:py-0">
-        <BillTemplate sale={bill} customer={customer} items={items} business={business} />
+        <BillTemplate sale={{ ...bill, id: documentNumber }} customer={customer} items={items} business={business} />
       </div>
     </div>
   )

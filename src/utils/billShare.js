@@ -1,6 +1,12 @@
 import { toNumber } from './math'
 import html2pdf from 'html2pdf.js'
 
+function getDocumentNumber(id, isPurchase) {
+  const prefix = isPurchase ? 'PUR-' : 'INV-'
+  const value = String(id || '')
+  return value.toUpperCase().startsWith(prefix) ? value : `${prefix}${value}`
+}
+
 /**
  * Generate a unique bill URL token
  */
@@ -33,8 +39,9 @@ export function retrieveBillFromToken(token) {
 /**
  * Generate shareable bill URL
  */
-export function generateBillShareURL(saleId, storeData) {
-  const token = storeBillForSharing({ id: saleId }, storeData)
+export function generateBillShareURL(sale, storeData) {
+  const bill = typeof sale === 'object' && sale !== null ? sale : { id: sale }
+  const token = storeBillForSharing(bill, storeData)
   const baseURL = window.location.origin
   return `${baseURL}/bill/${token}`
 }
@@ -43,10 +50,12 @@ export function generateBillShareURL(saleId, storeData) {
  * Format bill for printing/sharing
  */
 export function formatBillForShare(sale, storeData) {
-  const customer = storeData.customers.find(c => c.id === sale.customerId)
+  const isPurchase = Boolean(sale.supplierId && !sale.customerId)
+  const partyId = isPurchase ? sale.supplierId : sale.customerId
+  const customer = storeData.customers.find(c => c.id === partyId)
   const business = storeData.businesses?.[0] || {}
 
-  const items = sale.items.map(item => {
+  const items = (Array.isArray(sale.items) ? sale.items : []).map(item => {
     const product = storeData.products.find(p => p.id === item.productId)
     return {
       ...item,
@@ -66,11 +75,19 @@ export function formatBillForShare(sale, storeData) {
   const totalService = mechanicCharge + labourCharge + installationCharge + serviceCharge + otherCharges
     + customCharges.reduce((sum, charge) => sum + toNumber(charge.amount), 0)
   const total = toNumber(sale.total)
+  const received = Array.isArray(sale.payments) && sale.payments.length
+    ? sale.payments.reduce((sum, payment) => sum + toNumber(payment.amount), 0)
+    : sale.received !== undefined
+      ? toNumber(sale.received)
+      : sale.paymentMode === 'cash' ? total : 0
+  const balance = Math.max(0, total - received)
 
   return {
     ...sale,
     items,
     customer,
+    transactionType: isPurchase ? 'purchase' : 'sale',
+    partyLabel: isPurchase ? 'Supplier' : 'Customer',
     business,
     subtotal,
     totalTax,
@@ -82,6 +99,8 @@ export function formatBillForShare(sale, storeData) {
     customCharges,
     totalService,
     total,
+    received,
+    balance,
   }
 }
 
@@ -89,10 +108,14 @@ export function formatBillForShare(sale, storeData) {
  * Generate HTML for bill printing
  */
 export function generateBillHTML(formattedBill) {
-  const { business, customer, items, subtotal, totalTax, mechanicCharge, labourCharge, installationCharge, serviceCharge, otherCharges, customCharges = [], totalService, total, paymentMode, date, id } = formattedBill
+  const { business, customer, items, subtotal, totalTax, mechanicCharge, labourCharge, installationCharge, serviceCharge, otherCharges, customCharges = [], totalService, total, paymentMode, date, billingTime, id, transactionType, partyLabel = 'Customer' } = formattedBill
+  const isPurchase = transactionType === 'purchase'
+  const documentLabel = isPurchase ? 'Purchase' : 'Invoice'
+  const documentNumber = getDocumentNumber(id, isPurchase)
 
   const formatCurrency = val => `Rs. ${toNumber(val).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   const formatDate = dateStr => new Date(dateStr).toLocaleDateString('en-GB')
+  const formatTime = dateStr => new Date(dateStr).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
   const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
     '&': '&amp;',
     '<': '&lt;',
@@ -140,17 +163,18 @@ export function generateBillHTML(formattedBill) {
             ${business.phone ? `<div>Phone: ${business.phone}</div>` : ''}
             ${business.gst ? `<div>GST: ${business.gst}</div>` : ''}
           </div>
-          <div class="invoice-title">INVOICE / BILL</div>
+          <div class="invoice-title">${isPurchase ? 'PURCHASE DETAILS' : 'INVOICE / BILL'}</div>
         </div>
 
         <div class="invoice-details">
           <div class="detail-block">
-            <div><label>Invoice No:</label> <strong>${id}</strong></div>
+            <div><label>${documentLabel} No:</label> <strong>${documentNumber}</strong></div>
             <div><label>Date:</label> ${formatDate(date)}</div>
+            ${billingTime ? `<div><label>Billing Time:</label> ${formatTime(billingTime)}</div>` : ''}
             <div><label>Payment Mode:</label> ${paymentMode || 'Cash'}</div>
           </div>
           <div class="detail-block">
-            <div><label>Customer:</label> <strong>${customer?.name || 'N/A'}</strong></div>
+            <div><label>${partyLabel}:</label> <strong>${customer?.name || 'N/A'}</strong></div>
             ${customer?.phone ? `<div><label>Phone:</label> ${customer.phone}</div>` : ''}
             ${customer?.address ? `<div><label>Address:</label> ${customer.address}</div>` : ''}
           </div>
@@ -238,7 +262,7 @@ export function generateBillHTML(formattedBill) {
           ` : ''}
 
           <div class="summary-row total">
-            <label>Total Amount Due:</label>
+            <label>${isPurchase ? 'Total Purchase Amount:' : 'Total Amount Due:'}</label>
             <span class="value">${formatCurrency(total)}</span>
           </div>
         </div>
@@ -332,22 +356,35 @@ export function printBill(formattedBill) {
 /**
  * Generate WhatsApp share text
  */
-export function generateWhatsAppText(formattedBill, billURL) {
-  const { customer, total, id, date } = formattedBill
+export function generateWhatsAppText(formattedBill) {
+  const { customer, total, id, date, billingTime, items = [], transactionType, received } = formattedBill
+  const isPurchase = transactionType === 'purchase'
+  const documentLabel = isPurchase ? 'Purchase' : 'Invoice'
+  const documentNumber = getDocumentNumber(id, isPurchase)
   const formatDate = dateStr => new Date(dateStr).toLocaleDateString('en-GB')
+  const formatTime = dateStr => new Date(dateStr).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
   const formatCurrency = val => `Rs. ${toNumber(val).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const itemsList = items.map(item =>
+    `- ${item.productName} | Qty: ${toNumber(item.qty)} | ${formatCurrency(item.amount)}`
+  ).join('\n')
+  const balance = Math.max(0, total - toNumber(received))
 
-  return `Hi ${customer?.name || 'Customer'},
+  return `Hi ${customer?.name || (isPurchase ? 'Supplier' : 'Customer')},
 
-Your Invoice Bill is ready!
+Your ${documentLabel.toLowerCase()} details are ready.
 
-Invoice #: ${id}
+${documentLabel} #: ${documentNumber}
 Date: ${formatDate(date)}
+${billingTime ? `Billing Time: ${formatTime(billingTime)}\n` : ''}
+
+Items:
+${itemsList || '- No items recorded'}
+
 Total Amount: ${formatCurrency(total)}
+Received: ${formatCurrency(received)}
+Balance: ${formatCurrency(balance)}
 
-View your bill: ${billURL}
-
-Thank you!`
+${isPurchase ? 'Regards' : 'Thank you!'}`
 }
 
 /**
@@ -422,30 +459,36 @@ export async function shareBillAsPdf(formattedBill) {
 /**
  * Generate email subject and body
  */
-export function generateEmailContent(formattedBill, billURL) {
-  const { customer, total, id, date, items } = formattedBill
+export function generateEmailContent(formattedBill) {
+  const { customer, total, id, date, billingTime, items = [], transactionType, received } = formattedBill
+  const isPurchase = transactionType === 'purchase'
+  const documentLabel = isPurchase ? 'Purchase' : 'Invoice'
   const formatDate = dateStr => new Date(dateStr).toLocaleDateString('en-GB')
+  const formatTime = dateStr => new Date(dateStr).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
   const formatCurrency = val => `Rs. ${toNumber(val).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const balance = Math.max(0, total - toNumber(received))
 
-  const subject = `Your Invoice #${id} - ${formatDate(date)}`
+  const documentNumber = getDocumentNumber(id, isPurchase)
+  const subject = `${documentLabel} details #${documentNumber} - ${formatDate(date)}`
 
   const itemsList = items.map(item => `• ${item.productName} - Qty: ${toNumber(item.qty)} - ${formatCurrency(item.amount)}`).join('\n')
 
-  const body = `Hi ${customer?.name || 'Customer'},
+  const body = `Hi ${customer?.name || (isPurchase ? 'Supplier' : 'Customer')},
 
-Please find your invoice details below:
+Please find your ${documentLabel.toLowerCase()} details below:
 
-Invoice Number: ${id}
+${documentLabel} Number: ${documentNumber}
 Date: ${formatDate(date)}
+${billingTime ? `Billing Time: ${formatTime(billingTime)}\n` : ''}
 
 Items:
-${itemsList}
+${itemsList || '- No items recorded'}
 
 Total Amount: ${formatCurrency(total)}
+Received: ${formatCurrency(received)}
+Balance: ${formatCurrency(balance)}
 
-View full bill: ${billURL}
-
-Thank you for your business!
+${isPurchase ? 'Regards,' : 'Thank you for your business!'}
 
 Best regards`
 

@@ -15,7 +15,7 @@
   ],
   "products": [
     {
-      "stock": 42,
+      "stock": 41,
       "unit": "pcs",
       "gst": 0,
       "name": "Motor 900",
@@ -41,7 +41,7 @@
       "userId": "u1785069513601"
     },
     {
-      "stock": 86,
+      "stock": 83,
       "unit": "pcs",
       "gst": 0,
       "name": "Fog Light 48v",
@@ -1458,7 +1458,17 @@
       "paymentMode": "cash",
       "taxMode": "exclusive",
       "id": 1796992915403,
-      "userId": "u1785069513601"
+      "userId": "u1785069513601",
+      "payments": [
+        {
+          "id": "pay1797049674885",
+          "date": "2026-12-12",
+          "amount": 3500,
+          "method": "cash",
+          "notes": ""
+        }
+      ],
+      "status": "Paid"
     },
     {
       "date": "2026-12-11T00:00:00.000Z",
@@ -1518,6 +1528,79 @@
       "paymentMode": "cash",
       "taxMode": "exclusive",
       "id": 1796993641363,
+      "userId": "u1785069513601"
+    },
+    {
+      "date": "2026-12-12T00:00:00.000Z",
+      "billingTime": "2026-12-12T04:30:20.048Z",
+      "customerId": "c1785073645519",
+      "phone": "8695847826",
+      "billingAddress": "VILL- JAVA, P.O- MAHATPUR, P.S- KOTWALI, DIST- NADIA, PIN- 741164",
+      "stateOfSupply": "West Bengal",
+      "mechanicCharge": 0,
+      "labourCharge": 0,
+      "installationCharge": 0,
+      "serviceCharge": 0,
+      "otherCharges": 0,
+      "customCharges": [],
+      "received": 4650,
+      "balance": 0,
+      "items": [
+        {
+          "productId": "p1785072807003",
+          "qty": 1,
+          "unit": "pcs",
+          "price": 4500,
+          "discount": 0,
+          "tax": 0,
+          "amount": 4500
+        },
+        {
+          "productId": "p1785072879876",
+          "qty": 1,
+          "unit": "pcs",
+          "price": 150,
+          "discount": 0,
+          "tax": 0,
+          "amount": 150
+        }
+      ],
+      "total": 4650,
+      "paymentMode": "cash",
+      "taxMode": "inclusive",
+      "id": 1797049820048,
+      "userId": "u1785069513601"
+    },
+    {
+      "date": "2026-12-12T00:00:00.000Z",
+      "billingTime": "2026-12-12T04:34:33.258Z",
+      "customerId": "c1785072970727",
+      "phone": "8695847826",
+      "billingAddress": "VILL- JAVA, P.O- MAHATPUR, P.S- KOTWALI, DIST- NADIA, PIN- 741164",
+      "stateOfSupply": "West Bengal",
+      "mechanicCharge": 0,
+      "labourCharge": 0,
+      "installationCharge": 0,
+      "serviceCharge": 0,
+      "otherCharges": 0,
+      "customCharges": [],
+      "received": 0,
+      "balance": 300,
+      "items": [
+        {
+          "productId": "p1785072879876",
+          "qty": 2,
+          "unit": "pcs",
+          "price": 150,
+          "discount": 0,
+          "tax": 0,
+          "amount": 300
+        }
+      ],
+      "total": 300,
+      "paymentMode": "cash",
+      "taxMode": "inclusive",
+      "id": 1797050073258,
       "userId": "u1785069513601"
     }
   ],

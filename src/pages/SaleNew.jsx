@@ -222,11 +222,11 @@ export default function SaleNew() {
     }
 
     const invalidItem = items.find(item => item.productId && (
-      !Number.isFinite(Number(item.qty)) || Number(item.qty) <= 0 ||
+      !Number.isInteger(Number(item.qty)) || Number(item.qty) <= 0 ||
       !Number.isFinite(Number(item.price)) || Number(item.price) <= 0
     ))
     if (invalidItem) {
-      setMessage({ type: 'error', text: 'Every sale item needs a quantity and selling price greater than zero.' })
+      setMessage({ type: 'error', text: 'Every sale item needs a whole-number quantity and selling price greater than zero.' })
       return
     }
 
@@ -258,8 +258,10 @@ export default function SaleNew() {
         }
       }
 
+      const billingTime = new Date().toISOString()
       const sale = {
         date: new Date(invoiceDate).toISOString(),
+        billingTime,
         customerId: selectedCustomer,
         phone,
         billingAddress,
@@ -470,46 +472,16 @@ export default function SaleNew() {
         </div>
       </div>
 
-      {message && (
+      {message?.type === 'error' && (
         <div
-          className={`rounded-lg p-4 flex items-center justify-between gap-3 ${
-            message.type === 'error' ? 'bg-red-50 border border-red-200' : 'bg-green-50 border border-green-200'
-          }`}
+          className="rounded-lg p-4 flex items-center gap-3 bg-red-50 border border-red-200"
         >
           <div className="flex items-start gap-3">
-            {message.type === 'error' ? (
-              <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-            ) : (
-              <Check className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
-            )}
-            <p className={`text-sm ${message.type === 'error' ? 'text-red-800' : 'text-green-800'}`}>
+            <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+            <p className="text-sm text-red-800">
               {message.text}
             </p>
           </div>
-          {message.type === 'success' && lastSavedSale && (
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                onClick={handlePrintLastSale}
-                className="inline-flex items-center gap-1 bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded text-sm font-medium transition"
-              >
-                <Printer className="w-4 h-4" />
-                Print
-              </button>
-              <button
-                onClick={handleOpenShareModal}
-                className="inline-flex items-center gap-1 bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm font-medium transition"
-              >
-                <Send className="w-4 h-4" />
-                Share
-              </button>
-              <button
-                onClick={handleNewSale}
-                className="inline-flex items-center gap-1 bg-gray-100 hover:bg-gray-200 text-gray-800 px-3 py-1 rounded text-sm font-medium transition"
-              >
-                New Sale
-              </button>
-            </div>
-          )}
         </div>
       )}
 
@@ -783,22 +755,59 @@ export default function SaleNew() {
         </div>
       </div>
 
-      <div className="sticky bottom-0 bg-white border rounded-lg p-4 flex justify-end gap-3 shadow-sm">
-        <button
-          type="button"
-          onClick={handleGenerateEInvoice}
-          onClickCapture={(e) => { e.stopPropagation(); }}
-          className="px-4 py-2 border border-sky-200 text-sky-700 rounded font-medium hover:bg-sky-50"
-        >
-          Generate e-Invoice
-        </button>
-        <button
-          onClick={onSave}
-          disabled={loading}
-          className="bg-sky-600 hover:bg-sky-700 disabled:bg-gray-400 text-white px-8 py-2 rounded font-medium transition"
-        >
-          {loading ? 'Saving...' : 'Save'}
-        </button>
+      <div className="sticky bottom-0 z-20 space-y-2">
+        {message?.type === 'success' && (
+          <div className="rounded-lg border border-green-200 bg-green-50 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+            <div className="flex items-center gap-3">
+              <Check className="w-5 h-5 text-green-600 flex-shrink-0" />
+              <p className="text-sm text-green-800">{message.text}</p>
+            </div>
+            {lastSavedSale && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handlePrintLastSale}
+                  className="inline-flex items-center gap-1 bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded text-sm font-medium transition"
+                >
+                  <Printer className="w-4 h-4" />
+                  Print
+                </button>
+                <button
+                  type="button"
+                  onClick={handleOpenShareModal}
+                  className="inline-flex items-center gap-1 bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm font-medium transition"
+                >
+                  <Send className="w-4 h-4" />
+                  Share
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNewSale}
+                  className="inline-flex items-center gap-1 bg-gray-100 hover:bg-gray-200 text-gray-800 px-3 py-1 rounded text-sm font-medium transition"
+                >
+                  New Sale
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+        <div className="bg-white border rounded-lg p-4 flex justify-end gap-3 shadow-sm">
+          <button
+            type="button"
+            onClick={handleGenerateEInvoice}
+            onClickCapture={(e) => { e.stopPropagation(); }}
+            className="px-4 py-2 border border-sky-200 text-sky-700 rounded font-medium hover:bg-sky-50"
+          >
+            Generate e-Invoice
+          </button>
+          <button
+            onClick={onSave}
+            disabled={loading}
+            className="bg-sky-600 hover:bg-sky-700 disabled:bg-gray-400 text-white px-8 py-2 rounded font-medium transition"
+          >
+            {loading ? 'Saving...' : 'Save'}
+          </button>
+        </div>
       </div>
 
       {store.getLowStockProducts(10).length > 0 && (

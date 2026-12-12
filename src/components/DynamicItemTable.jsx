@@ -17,7 +17,7 @@ function applyProductToRow(row, product, priceMode) {
     productId: product.id,
     description: product.name || '',
     price: getProductPrice(product, priceMode),
-    qty: product.purchaseQty ?? row.qty,
+    qty: Math.max(1, Math.trunc(toNumber(product.purchaseQty ?? row.qty))),
     unit: product.unit || row.unit || 'pcs',
     tax: toNumber(product.gst ?? product.tax ?? row.tax),
   }
@@ -222,9 +222,10 @@ function RowInput({
           className="w-full px-2 py-1 border rounded text-sm focus:outline-none focus:ring-1 focus:ring-sky-500"
           type="number"
           value={row.qty}
-          onChange={e => onChange(idx, { ...row, qty: parseFloat(e.target.value) || 0 })}
-          min="0.01"
-          step="0.01"
+          onChange={e => onChange(idx, { ...row, qty: e.target.value === '' ? '' : parseInt(e.target.value, 10) || 0 })}
+          min="1"
+          step="1"
+          inputMode="numeric"
         />
       </td>
       <td className="px-3 py-2">
