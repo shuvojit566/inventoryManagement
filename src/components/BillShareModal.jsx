@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react'
-import { X, Mail, MessageCircle, Copy, Check } from 'lucide-react'
-import { generateBillShareURL, formatBillForShare, shareViaWhatsApp, shareViaEmail, generateWhatsAppText, generateEmailContent, shareBillAsPdf } from '../utils/billShare'
+import { X, Mail, MessageCircle, Copy, Check, Image } from 'lucide-react'
+import { generateBillShareURL, formatBillForShare, shareViaWhatsApp, shareViaEmail, generateWhatsAppText, generateEmailContent, shareBillAsPdf, shareBillAsImage, canShareBillImage } from '../utils/billShare'
 import { sanitizePhoneInput, isValidPhoneNumber } from '../utils/phone'
 
 export default function BillShareModal({ isOpen, onClose, sale, storeData, transactionType = 'sales' }) {
@@ -12,9 +12,11 @@ export default function BillShareModal({ isOpen, onClose, sale, storeData, trans
   const [phone, setPhone] = useState(sanitizePhoneInput(party?.phone || ''))
   const [error, setError] = useState(null)
   const [successMessage, setSuccessMessage] = useState(null)
+  const [sharingImage, setSharingImage] = useState(false)
   const formattedBill = useMemo(() => formatBillForShare(sale, storeData), [sale, storeData])
   const billURL = useMemo(() => generateBillShareURL(sale, storeData), [sale, storeData])
   const documentLabel = isPurchase ? 'Purchase Details' : 'Bill'
+  const nativeImageSharing = canShareBillImage()
 
   if (!isOpen) return null
 
@@ -42,6 +44,42 @@ export default function BillShareModal({ isOpen, onClose, sale, storeData, trans
       setTimeout(() => setSuccessMessage(null), 2000)
     } catch (err) {
       setError('Failed to open WhatsApp. Please try again or share the PDF manually.')
+    }
+  }
+
+  const handleShareBillImage = async () => {
+    if (!nativeImageSharing) {
+      if (!phone) {
+        setError('Enter the recipient phone number to open WhatsApp')
+        return
+      }
+      if (!isValidPhoneNumber(phone)) {
+        setError('Please enter a valid 10-digit phone number')
+        return
+      }
+    }
+
+    setError(null)
+    setSharingImage(true)
+    if (!nativeImageSharing) {
+      shareViaWhatsApp(phone, generateWhatsAppText(formattedBill))
+    }
+
+    try {
+      const result = await shareBillAsImage(formattedBill)
+      if (result.shared) {
+        setSuccessMessage('Bill image shared. Choose WhatsApp and the recipient in the share sheet.')
+      } else if (result.downloaded) {
+        setSuccessMessage(nativeImageSharing
+          ? 'The share sheet was unavailable. The bill image was downloaded; attach it in WhatsApp.'
+          : 'Bill image downloaded and WhatsApp opened. Attach the PNG to the chat.')
+      } else if (result.error) {
+        setError(`Could not create the bill image: ${result.error}`)
+      }
+    } catch (shareError) {
+      setError(`Could not create the bill image: ${shareError.message || String(shareError)}`)
+    } finally {
+      setSharingImage(false)
     }
   }
 
@@ -127,11 +165,24 @@ export default function BillShareModal({ isOpen, onClose, sale, storeData, trans
                 className="w-full px-3 py-2 border rounded text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
               />
               <button
+                onClick={handleShareBillImage}
+                disabled={sharingImage}
+                className="w-full flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 disabled:cursor-wait disabled:opacity-60 text-white px-4 py-2 rounded font-medium transition"
+              >
+                {sharingImage ? <MessageCircle className="w-4 h-4 animate-pulse" /> : <Image className="w-4 h-4" />}
+                {sharingImage ? 'Preparing bill image...' : 'Share bill image via WhatsApp'}
+              </button>
+              <p className="text-xs text-gray-500">
+                {nativeImageSharing
+                  ? 'Share the bill image using your device’s share sheet.'
+                  : 'The PNG will download and WhatsApp will open with the bill details; attach the image there.'}
+              </p>
+              <button
                 onClick={handleShareWhatsApp}
-                className="w-full flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded font-medium transition"
+                className="w-full flex items-center justify-center gap-2 border border-green-200 bg-white hover:bg-green-50 text-green-800 px-4 py-2 rounded font-medium transition"
               >
                 <MessageCircle className="w-4 h-4" />
-                Share via WhatsApp
+                Share text only
               </button>
               <button
                 onClick={async () => {

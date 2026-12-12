@@ -1,5 +1,6 @@
 import { toNumber } from './math'
 import html2pdf from 'html2pdf.js'
+import html2canvas from 'html2canvas'
 
 function getDocumentNumber(id, isPurchase) {
   const prefix = isPurchase ? 'PUR-' : 'INV-'
@@ -492,9 +493,102 @@ ${isPurchase ? 'Regards' : 'Thank you!'}`
  */
 export function shareViaWhatsApp(phone, text) {
   const encodedText = encodeURIComponent(text)
-  const cleanPhone = phone.replace(/[^\d+]/g, '')
+  const phoneDigits = phone.replace(/\D/g, '')
+  const cleanPhone = phoneDigits.length === 10 ? `91${phoneDigits}` : phoneDigits
   const whatsappURL = `https://wa.me/${cleanPhone}?text=${encodedText}`
   window.open(whatsappURL, '_blank')
+}
+
+export function canShareBillImage() {
+  if (typeof navigator === 'undefined' || typeof navigator.canShare !== 'function' || typeof File === 'undefined') {
+    return false
+  }
+
+  try {
+    return navigator.canShare({ files: [new File([''], 'bill.png', { type: 'image/png' })] })
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Render the bill as a PNG and use native file sharing when supported.
+ * Otherwise, download the image so it can be attached to a WhatsApp chat.
+ */
+export async function shareBillAsImage(formattedBill) {
+  const frame = document.createElement('iframe')
+  frame.title = 'Bill image preview'
+  frame.tabIndex = -1
+  frame.setAttribute('aria-hidden', 'true')
+  frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:940px;height:1800px;border:0;'
+
+  try {
+    const frameLoaded = new Promise(resolve => {
+      frame.onload = resolve
+    })
+    document.body.appendChild(frame)
+    frame.contentDocument.open()
+    frame.contentDocument.write(generateBillHTML(formattedBill))
+    frame.contentDocument.close()
+    await frameLoaded
+
+    const bill = frame.contentDocument.querySelector('.container')
+    if (!bill) throw new Error('Unable to render the bill image')
+
+    await frame.contentDocument.fonts?.ready
+    await Promise.all(Array.from(bill.querySelectorAll('img')).map(image => (
+      image.complete
+        ? Promise.resolve()
+        : new Promise(resolve => {
+          image.onload = resolve
+          image.onerror = resolve
+        })
+    )))
+
+    const canvas = await html2canvas(bill, {
+      backgroundColor: '#eef4f2',
+      scale: 2,
+      useCORS: true,
+      windowWidth: 940,
+    })
+    const imageBlob = await new Promise((resolve, reject) => {
+      canvas.toBlob(blob => {
+        if (blob) resolve(blob)
+        else reject(new Error('Unable to create the bill image'))
+      }, 'image/png')
+    })
+    const safeId = String(formattedBill.id || 'bill').replace(/[^a-z0-9_-]/gi, '-')
+    const filename = `bill-${safeId}.png`
+
+    if (typeof File !== 'undefined' && canShareBillImage()) {
+      const file = new File([imageBlob], filename, { type: 'image/png' })
+      try {
+        await navigator.share({ files: [file], title: `Bill ${formattedBill.id || ''}` })
+        return { shared: true }
+      } catch (error) {
+        if (error?.name === 'AbortError') return { cancelled: true }
+        return { downloaded: downloadBillImage(imageBlob, filename), shareError: error?.message }
+      }
+    }
+
+    return { downloaded: downloadBillImage(imageBlob, filename) }
+  } catch (error) {
+    return { error: error?.message || String(error) }
+  } finally {
+    frame.remove()
+  }
+}
+
+function downloadBillImage(blob, filename) {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 60 * 1000)
+  return true
 }
 
 /**
