@@ -130,6 +130,26 @@ function normalizeUser(user) {
   return { ...user, role }
 }
 
+const LAST_SEEN_UPDATE_INTERVAL_MS = 5 * 60 * 1000
+
+function updateLastSeen(user, force = false) {
+  if (!user || user.role === 'ADMIN') return null
+
+  const previousLastSeen = Date.parse(user.lastSeenAt || '')
+  if (
+    !force &&
+    Number.isFinite(previousLastSeen) &&
+    Date.now() - previousLastSeen < LAST_SEEN_UPDATE_INTERVAL_MS
+  ) {
+    return user.lastSeenAt
+  }
+
+  const lastSeenAt = new Date().toISOString()
+  router.db.get('users').find({ id: user.id }).assign({ lastSeenAt }).write()
+  user.lastSeenAt = lastSeenAt
+  return lastSeenAt
+}
+
 function getUserById(userId) {
   return normalizeUser(router.db.get('users').find({ id: userId }).value())
 }
@@ -190,7 +210,8 @@ server.post('/login', (req, res) => {
     router.db.get('users').find({ id: user.id }).assign({ role: normalizedUser.role }).write()
   }
 
-  return res.json(omitPassword(normalizedUser))
+  updateLastSeen(user, true)
+  return res.json(omitPassword({ ...normalizedUser, lastSeenAt: user.lastSeenAt }))
 })
 
 server.post('/admin-login', (req, res) => {
@@ -434,12 +455,45 @@ server.get('/admin/users/:id', isAdmin, (req, res) => {
   const customers = router.db.get('customers').filter({ userId: user.id }).value()
   const sales = router.db.get('sales').filter({ userId: user.id }).value()
   const purchases = router.db.get('purchases').filter({ userId: user.id }).value()
+  const settings = router.db.get('settings').find({ userId: user.id }).value() || {}
+  const configuredThresholds = settings.lowStockThresholds || {}
+  const defaultThresholdValue = Number(settings.lowStockDefaultThreshold)
+  const defaultThreshold = Number.isFinite(defaultThresholdValue) && defaultThresholdValue >= 0
+    ? defaultThresholdValue
+    : 10
+  const lowStockItems = products.filter(product => {
+    const stock = Number(product.stock)
+    if (!Number.isFinite(stock)) return false
+
+    const customThreshold = configuredThresholds[String(product.id)]
+    const thresholdValue = customThreshold === undefined || customThreshold === ''
+      ? defaultThreshold
+      : Number(customThreshold)
+    const threshold = Number.isFinite(thresholdValue) && thresholdValue >= 0
+      ? thresholdValue
+      : defaultThreshold
+    return stock <= threshold
+  })
 
   const totalSalesAmount = sales.reduce((sum, s) => sum + (parseFloat(s.total) || 0), 0)
   const totalPurchasesAmount = purchases.reduce((sum, p) => sum + (parseFloat(p.total) || 0), 0)
 
   return res.json({
     ...omitPassword(user),
+    inventoryOverview: {
+      totalBusinesses: businesses.length,
+      totalProducts: products.length,
+      totalLowStockProducts: lowStockItems.length,
+      totalCustomers: customers.length,
+      inventoryItems: products.slice(0, 8).map(({ id, name, sku, stock, unit }) => ({
+        id,
+        name,
+        sku,
+        stock,
+        unit,
+      })),
+      lowStockItems: lowStockItems.slice(0, 5).map(({ id, name, stock }) => ({ id, name, stock })),
+    },
     statistics: {
       totalBusinesses: businesses.length,
       totalProducts: products.length,
@@ -590,8 +644,27 @@ server.get('/admin/dashboard-stats', isAdmin, (req, res) => {
   }, 0)
 
   const totalRevenue = partsRevenue + labourRevenue
-  const activeUsers = users.filter(u => u.status === 'active').length
-  const recentUsers = users.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 5)
+  const now = Date.now()
+  const activeSince = now - 30 * 24 * 60 * 60 * 1000
+  const activeUsersLast30Days = users.filter(user => {
+    const lastSeen = Date.parse(user.lastSeenAt || user.lastLogin || '')
+    return Number.isFinite(lastSeen) && lastSeen >= activeSince && lastSeen <= now
+  }).length
+  const monthStart = new Date()
+  monthStart.setDate(1)
+  monthStart.setHours(0, 0, 0, 0)
+  const newUsersThisMonth = users.filter(user => {
+    const createdAt = Date.parse(user.createdAt || '')
+    return Number.isFinite(createdAt) && createdAt >= monthStart.getTime()
+  }).length
+  const recentUsers = users
+    .slice()
+    .sort((a, b) => {
+      const aActivity = Date.parse(a.lastSeenAt || a.createdAt || '') || 0
+      const bActivity = Date.parse(b.lastSeenAt || b.createdAt || '') || 0
+      return bActivity - aActivity
+    })
+    .slice(0, 8)
 
   return res.json({
     totalUsers: users.length,
@@ -603,7 +676,8 @@ server.get('/admin/dashboard-stats', isAdmin, (req, res) => {
     totalRevenue,
     partsRevenue,
     labourRevenue,
-    activeUsers,
+    activeUsersLast30Days,
+    newUsersThisMonth,
     recentUsers: recentUsers.map(omitPassword),
     stats: {
       totalSalesAmount,
@@ -627,6 +701,7 @@ server.use((req, res, next) => {
 
   req.userId = userId
   req.user = getUserById(userId)
+  updateLastSeen(req.user)
 
   if (req.user && req.user.role === 'MANAGER' && isRestrictedAccountRoute(req)) {
     return res.status(403).json({ error: 'Access denied: Managers cannot modify profile or account settings' })

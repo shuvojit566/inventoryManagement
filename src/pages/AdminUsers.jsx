@@ -6,6 +6,12 @@ import AdminTopbar from '../components/AdminTopbar'
 import useStore from '../store/useStore'
 import DeleteConfirmModal from '../components/DeleteConfirmModal'
 
+function formatLastSeen(value) {
+  if (!value) return 'Never seen'
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? 'Unknown' : date.toLocaleString()
+}
+
 export default function AdminUsers() {
   const fetchAllUsers = useStore(state => state.fetchAllUsers)
   const searchUsersAdmin = useStore(state => state.searchUsersAdmin)
@@ -148,6 +154,7 @@ export default function AdminUsers() {
                     <th className="text-left py-3 px-6 text-sm font-semibold text-slate-700">Phone</th>
                     <th className="text-left py-3 px-6 text-sm font-semibold text-slate-700">Status</th>
                     <th className="text-left py-3 px-6 text-sm font-semibold text-slate-700">Registered</th>
+                    <th className="text-left py-3 px-6 text-sm font-semibold text-slate-700">Last seen</th>
                     <th className="text-center py-3 px-6 text-sm font-semibold text-slate-700">Actions</th>
                   </tr>
                 </thead>
@@ -170,6 +177,7 @@ export default function AdminUsers() {
                           </span>
                         </td>
                         <td className="py-3 px-6 text-sm text-slate-600">{new Date(user.createdAt).toLocaleDateString()}</td>
+                        <td className="py-3 px-6 text-sm text-slate-600">{formatLastSeen(user.lastSeenAt || user.lastLogin)}</td>
                         <td className="py-3 px-6 text-center">
                           <div className="flex items-center justify-center gap-2">
                             <button
@@ -206,7 +214,7 @@ export default function AdminUsers() {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan="8" className="py-8 text-center text-slate-500">No users found</td>
+                      <td colSpan="9" className="py-8 text-center text-slate-500">No users found</td>
                     </tr>
                   )}
                 </tbody>

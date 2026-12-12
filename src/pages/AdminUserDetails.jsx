@@ -6,6 +6,12 @@ import AdminTopbar from '../components/AdminTopbar'
 import useStore from '../store/useStore'
 import DeleteConfirmModal from '../components/DeleteConfirmModal'
 
+function formatDateTime(value, fallback = 'Not recorded') {
+  if (!value) return fallback
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? 'Unknown' : date.toLocaleString()
+}
+
 export default function AdminUserDetails() {
   const { userId } = useParams()
   const navigate = useNavigate()
@@ -105,7 +111,7 @@ export default function AdminUserDetails() {
     )
   }
 
-  const stats = user.statistics || {}
+  const inventory = user.inventoryOverview || {}
 
   return (
     <div className="admin-app min-h-screen flex">
@@ -174,11 +180,11 @@ export default function AdminUserDetails() {
                   </div>
                   <div>
                     <p className="text-sm text-slate-600">Registered On</p>
-                    <p className="text-base text-slate-900">{new Date(user.createdAt).toLocaleString()}</p>
+                    <p className="text-base text-slate-900">{formatDateTime(user.createdAt)}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-slate-600">Last Login</p>
-                    <p className="text-base text-slate-900">{user.lastLogin ? new Date(user.lastLogin).toLocaleString() : 'Never'}</p>
+                    <p className="text-sm text-slate-600">Last Seen</p>
+                    <p className="text-base text-slate-900">{formatDateTime(user.lastSeenAt || user.lastLogin, 'No activity recorded yet')}</p>
                   </div>
                 </div>
               </div>
@@ -214,32 +220,75 @@ export default function AdminUserDetails() {
 
             {/* Sidebar */}
             <div className="space-y-6">
-              {/* Statistics */}
+              {/* Inventory overview */}
               <div className="bg-white rounded-lg shadow p-6">
-                <h2 className="text-lg font-bold text-slate-900 mb-4">Business Statistics</h2>
+                <h2 className="text-lg font-bold text-slate-900 mb-4">Inventory Overview</h2>
                 <div className="space-y-3">
                   <div className="flex justify-between items-center py-2 border-b border-slate-100">
-                    <span className="text-sm text-slate-600">Products</span>
-                    <span className="text-lg font-bold text-slate-900">{stats.totalProducts || 0}</span>
+                    <span className="text-sm text-slate-600">Business locations</span>
+                    <span className="text-lg font-bold text-slate-900">{inventory.totalBusinesses || 0}</span>
                   </div>
                   <div className="flex justify-between items-center py-2 border-b border-slate-100">
-                    <span className="text-sm text-slate-600">Customers</span>
-                    <span className="text-lg font-bold text-slate-900">{stats.totalCustomers || 0}</span>
+                    <span className="text-sm text-slate-600">Products in inventory</span>
+                    <span className="text-lg font-bold text-slate-900">{inventory.totalProducts || 0}</span>
                   </div>
                   <div className="flex justify-between items-center py-2 border-b border-slate-100">
-                    <span className="text-sm text-slate-600">Sales</span>
-                    <span className="text-lg font-bold text-slate-900">{stats.totalSales || 0}</span>
-                  </div>
-                  <div className="flex justify-between items-center py-2 border-b border-slate-100">
-                    <span className="text-sm text-slate-600">Purchases</span>
-                    <span className="text-lg font-bold text-slate-900">{stats.totalPurchases || 0}</span>
+                    <span className="text-sm text-slate-600">Low-stock products</span>
+                    <span className="text-lg font-bold text-amber-700">{inventory.totalLowStockProducts || 0}</span>
                   </div>
                   <div className="flex justify-between items-center py-2">
-                    <span className="text-sm text-slate-600">Sales Amount</span>
-                    <span className="text-lg font-bold text-slate-900">₹{(stats.totalSalesAmount || 0).toFixed(0)}</span>
+                    <span className="text-sm text-slate-600">Customers</span>
+                    <span className="text-lg font-bold text-slate-900">{inventory.totalCustomers || 0}</span>
                   </div>
                 </div>
               </div>
+
+              {inventory.inventoryItems?.length > 0 && (
+                <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow">
+                  <div className="border-b border-slate-100 px-6 py-4">
+                    <h2 className="text-lg font-bold text-slate-900">Inventory snapshot</h2>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Showing {inventory.inventoryItems.length} of {inventory.totalProducts || 0} products.
+                    </p>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[420px] text-left">
+                      <thead className="bg-slate-50">
+                        <tr>
+                          <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Product</th>
+                          <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">SKU</th>
+                          <th className="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Stock</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {inventory.inventoryItems.map(item => (
+                          <tr key={item.id}>
+                            <td className="px-6 py-3 text-sm font-medium text-slate-800">{item.name || 'Unnamed product'}</td>
+                            <td className="px-6 py-3 text-sm text-slate-500">{item.sku || '—'}</td>
+                            <td className="px-6 py-3 text-right text-sm text-slate-700">
+                              {item.stock ?? 0} {item.unit || 'pcs'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {inventory.lowStockItems?.length > 0 && (
+                <div className="bg-amber-50 rounded-lg border border-amber-200 p-6">
+                  <h2 className="text-sm font-bold text-amber-950 mb-3">Low-stock inventory</h2>
+                  <ul className="space-y-2">
+                    {inventory.lowStockItems.map(item => (
+                      <li key={item.id} className="flex items-center justify-between gap-3 text-sm">
+                        <span className="min-w-0 truncate text-amber-900">{item.name || 'Unnamed product'}</span>
+                        <span className="shrink-0 font-semibold text-amber-800">{item.stock} left</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               {/* Password Reset */}
               {tempPassword && (
