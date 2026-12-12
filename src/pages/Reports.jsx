@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import BalanceSheet from '../components/BalanceSheet'
 import BillShareModal from '../components/BillShareModal'
@@ -9,6 +9,7 @@ import {
   ArrowRight,
   BarChart3,
   Calendar,
+  ChevronDown,
   Download,
   Filter,
   MoreVertical,
@@ -16,7 +17,6 @@ import {
   Printer,
   Search,
   Send,
-  Settings,
   TrendingUp,
 } from 'lucide-react'
 
@@ -27,6 +27,16 @@ function formatMoney(value) {
 function formatDate(value) {
   if (!value) return '-'
   return new Date(value).toLocaleDateString('en-GB')
+}
+
+function escapeReportHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character])
 }
 
 const chartMetrics = [
@@ -40,6 +50,112 @@ const chartMetrics = [
 
 function getReportDateKey(value) {
   return String(value || '').slice(0, 10)
+}
+
+function formatReportDateInput(date) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function getMonthDateRange(monthValue) {
+  const [year, month] = monthValue.split('-').map(Number)
+  if (!year || !month || month < 1 || month > 12) return null
+  return {
+    from: `${monthValue}-01`,
+    to: formatReportDateInput(new Date(year, month, 0)),
+  }
+}
+
+function getQuarterDateRange(yearValue, quarterValue) {
+  const year = Number(yearValue)
+  const quarter = Number(quarterValue)
+  if (!year || quarter < 1 || quarter > 4) return null
+  const firstMonth = (quarter - 1) * 3
+  return {
+    from: formatReportDateInput(new Date(year, firstMonth, 1)),
+    to: formatReportDateInput(new Date(year, firstMonth + 3, 0)),
+  }
+}
+
+function getYearDateRange(yearValue) {
+  const year = Number(yearValue)
+  if (!year || year < 1) return null
+  return { from: `${year}-01-01`, to: `${year}-12-31` }
+}
+
+function ReportFilterDropdown({ id, label, value, options, onChange }) {
+  const [isOpen, setIsOpen] = useState(false)
+  const dropdownRef = useRef(null)
+
+  useEffect(() => {
+    if (!isOpen) return undefined
+
+    const handlePointerDown = event => {
+      if (!dropdownRef.current?.contains(event.target)) setIsOpen(false)
+    }
+    const handleKeyDown = event => {
+      if (event.key === 'Escape') setIsOpen(false)
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isOpen])
+
+  const selectedOption = options.find(option => option.value === value)
+
+  return (
+    <div className="report-filter-dropdown" ref={dropdownRef}>
+      <button
+        id={id}
+        type="button"
+        aria-label={label}
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        aria-controls={`${id}-options`}
+        onClick={() => setIsOpen(open => !open)}
+        onKeyDown={event => {
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault()
+            setIsOpen(true)
+          }
+        }}
+        className="report-filter-dropdown-trigger"
+      >
+        <span>{selectedOption?.label || value}</span>
+        <ChevronDown size={15} aria-hidden="true" />
+      </button>
+      {isOpen && (
+        <div
+          id={`${id}-options`}
+          className="report-filter-dropdown-menu"
+          role="listbox"
+          aria-label={label}
+        >
+          {options.map(option => (
+            <button
+              key={option.value}
+              type="button"
+              role="option"
+              aria-selected={option.value === value}
+              className={`report-filter-dropdown-option ${option.value === value ? 'is-selected' : ''}`}
+              onClick={() => {
+                onChange(option.value)
+                setIsOpen(false)
+              }}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
 }
 
 function getChartBucket(dateKey, interval) {
@@ -285,17 +401,91 @@ export default function Reports() {
   const [reportType, setReportType] = useState('sales')
   const [query, setQuery] = useState('')
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0])
+  const [datePreset, setDatePreset] = useState('month')
+  const [selectedMonth, setSelectedMonth] = useState(() => String(new Date().getMonth() + 1))
+  const [selectedQuarter, setSelectedQuarter] = useState(() => String(Math.floor(new Date().getMonth() / 3) + 1))
+  const [selectedYear, setSelectedYear] = useState(() => String(new Date().getFullYear()))
   const [fromDate, setFromDate] = useState(() => {
     const date = new Date()
-    date.setDate(1)
-    return date.toISOString().split('T')[0]
+    return formatReportDateInput(new Date(date.getFullYear(), date.getMonth(), 1))
   })
-  const [toDate, setToDate] = useState(() => new Date().toISOString().split('T')[0])
+  const [toDate, setToDate] = useState(() => formatReportDateInput(new Date()))
   const [shareModalOpen, setShareModalOpen] = useState(false)
   const [selectedSale, setSelectedSale] = useState(null)
   const [chartType, setChartType] = useState('histogram')
   const [chartInterval, setChartInterval] = useState('day')
   const [selectedChartMetrics, setSelectedChartMetrics] = useState(() => chartMetrics.map(metric => metric.key))
+  const monthOptions = useMemo(() => Array.from({ length: 12 }, (_, index) => ({
+    value: String(index + 1),
+    label: new Date(2000, index, 1).toLocaleDateString('en-IN', { month: 'long' }),
+  })), [])
+  const quarterOptions = [
+    { value: '1', label: 'Q1 (Jan–Mar)' },
+    { value: '2', label: 'Q2 (Apr–Jun)' },
+    { value: '3', label: 'Q3 (Jul–Sep)' },
+    { value: '4', label: 'Q4 (Oct–Dec)' },
+  ]
+  const yearOptions = useMemo(() => {
+    const currentYear = new Date().getFullYear()
+    return Array.from({ length: currentYear - 1999 }, (_, index) => {
+      const year = String(currentYear - index)
+      return { value: year, label: year }
+    })
+  }, [])
+
+  const setReportDateRange = range => {
+    if (!range) return
+    setFromDate(range.from)
+    setToDate(range.to)
+  }
+
+  const handleDatePresetChange = event => {
+    const preset = event.target.value
+    const now = new Date()
+    setDatePreset(preset)
+    if (preset === 'month') {
+      const currentMonth = String(now.getMonth() + 1)
+      const currentYear = String(now.getFullYear())
+      setSelectedMonth(currentMonth)
+      setSelectedYear(currentYear)
+      setReportDateRange(getMonthDateRange(`${currentYear}-${currentMonth.padStart(2, '0')}`))
+    } else if (preset === 'selectMonth') {
+      setReportDateRange(getMonthDateRange(`${selectedYear}-${selectedMonth.padStart(2, '0')}`))
+    } else if (preset === 'quarter') {
+      const currentYear = String(now.getFullYear())
+      const currentQuarter = String(Math.floor(now.getMonth() / 3) + 1)
+      setSelectedYear(currentYear)
+      setSelectedQuarter(currentQuarter)
+      setReportDateRange(getQuarterDateRange(currentYear, currentQuarter))
+    } else if (preset === 'year') {
+      const currentYear = String(now.getFullYear())
+      setSelectedYear(currentYear)
+      setReportDateRange(getYearDateRange(currentYear))
+    }
+  }
+
+  const handleMonthChange = event => {
+    const month = event
+    setSelectedMonth(month)
+    setReportDateRange(getMonthDateRange(`${selectedYear}-${month.padStart(2, '0')}`))
+  }
+
+  const handleQuarterChange = event => {
+    const quarter = event
+    setSelectedQuarter(quarter)
+    setReportDateRange(getQuarterDateRange(selectedYear, quarter))
+  }
+
+  const handleYearChange = year => {
+    setSelectedYear(year)
+    if (datePreset === 'quarter') {
+      setReportDateRange(getQuarterDateRange(year, selectedQuarter))
+    } else if (datePreset === 'year') {
+      setReportDateRange(getYearDateRange(year))
+    } else if (datePreset === 'selectMonth') {
+      setReportDateRange(getMonthDateRange(`${year}-${selectedMonth.padStart(2, '0')}`))
+    }
+  }
 
   const chartRows = useMemo(() => {
     const buckets = new Map()
@@ -501,6 +691,73 @@ export default function Reports() {
     window.URL.revokeObjectURL(url)
   }
 
+  function printSalesReport() {
+    if (!salesRows.length) return
+
+    const printWindow = window.open('', '_blank', 'width=1100,height=800')
+    if (!printWindow) {
+      store.setToast('Allow pop-ups to print the transaction records.')
+      return
+    }
+
+    const businessName = escapeReportHtml(store.currentUser?.businessName || 'Business')
+    const rows = salesRows.map(sale => {
+      const party = store.getCustomer(sale.customerId)
+      const received = sale.received !== undefined ? toNumber(sale.received) : toNumber(sale.total)
+      const balance = Math.max(0, toNumber(sale.total) - received)
+      return `
+        <tr>
+          <td>${escapeReportHtml(formatDate(sale.date))}</td>
+          <td>${escapeReportHtml(sale.id)}</td>
+          <td>${escapeReportHtml(party?.name || 'Unknown')}</td>
+          <td>${escapeReportHtml(sale.paymentMode || 'Cash')}</td>
+          <td class="amount">${escapeReportHtml(formatMoney(sale.total))}</td>
+          <td class="amount">${escapeReportHtml(formatMoney(balance))}</td>
+        </tr>
+      `
+    }).join('')
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8">
+          <title>Sales transactions</title>
+          <style>
+            body { margin: 32px; color: #263a4d; font: 13px Arial, sans-serif; }
+            header { margin-bottom: 22px; padding-bottom: 14px; border-bottom: 2px solid #0f766e; }
+            h1 { margin: 0 0 5px; font-size: 20px; }
+            header p { margin: 0; color: #667b8c; }
+            table { width: 100%; border-collapse: collapse; }
+            th, td { padding: 10px 9px; border-bottom: 1px solid #dce8e5; text-align: left; }
+            th { color: #0b5f59; background: #eaf6f3; font-size: 11px; }
+            .amount { text-align: right; white-space: nowrap; }
+            tfoot th { background: #f4faf8; }
+            @media print { body { margin: 12mm; } }
+          </style>
+        </head>
+        <body>
+          <header>
+            <h1>${businessName} — Sales Transactions</h1>
+            <p>${escapeReportHtml(fromDate || 'All dates')} to ${escapeReportHtml(toDate || 'All dates')} · ${salesRows.length} record${salesRows.length === 1 ? '' : 's'}</p>
+          </header>
+          <table>
+            <thead>
+              <tr><th>Date</th><th>Invoice no</th><th>Party name</th><th>Payment type</th><th class="amount">Amount</th><th class="amount">Balance</th></tr>
+            </thead>
+            <tbody>${rows}</tbody>
+            <tfoot>
+              <tr><th colspan="4">Total</th><th class="amount">${escapeReportHtml(formatMoney(salesSummary.total))}</th><th class="amount">${escapeReportHtml(formatMoney(salesSummary.balance))}</th></tr>
+            </tfoot>
+          </table>
+        </body>
+      </html>
+    `)
+    printWindow.document.close()
+    printWindow.focus()
+    window.setTimeout(() => printWindow.print(), 250)
+  }
+
   const handlePrintBill = (sale) => {
     const formattedBill = formatBillForShare(sale, {
       products: store.products,
@@ -587,28 +844,89 @@ export default function Reports() {
           <>
             <div className="px-4 py-4 border-b bg-slate-50 flex flex-wrap items-center gap-3">
               <span className="text-sm font-semibold text-gray-700">Filter by :</span>
-              <select className="px-3 py-2 rounded-full bg-sky-50 text-sm border border-sky-100">
-                <option>This Month</option>
+              <select
+                value={datePreset}
+                onChange={handleDatePresetChange}
+                aria-label="Report date range preset"
+                className="px-3 py-2 rounded-full bg-sky-50 text-sm border border-sky-100"
+              >
+                <option value="month">This Month</option>
+                <option value="selectMonth">Choose Month</option>
+                <option value="quarter">Quarterly</option>
+                <option value="year">Yearly</option>
+                <option value="custom">Custom Range</option>
               </select>
+              {datePreset === 'selectMonth' && (
+                <div className="inline-flex items-center gap-2 px-3 py-2 rounded-full bg-sky-50 text-sm border border-sky-100">
+                  <span className="text-gray-600">Month</span>
+                  <ReportFilterDropdown
+                    id="report-month"
+                    label="Choose report month"
+                    value={selectedMonth}
+                    options={monthOptions}
+                    onChange={handleMonthChange}
+                  />
+                  <ReportFilterDropdown
+                    id="report-month-year"
+                    label="Choose report year"
+                    value={selectedYear}
+                    options={yearOptions}
+                    onChange={handleYearChange}
+                  />
+                </div>
+              )}
+              {datePreset === 'quarter' && (
+                <div className="inline-flex items-center gap-2 px-3 py-2 rounded-full bg-sky-50 text-sm border border-sky-100">
+                  <ReportFilterDropdown
+                    id="report-quarter"
+                    label="Choose report quarter"
+                    value={selectedQuarter}
+                    options={quarterOptions}
+                    onChange={handleQuarterChange}
+                  />
+                  <ReportFilterDropdown
+                    id="report-quarter-year"
+                    label="Choose report year"
+                    value={selectedYear}
+                    options={yearOptions}
+                    onChange={handleYearChange}
+                  />
+                </div>
+              )}
+              {datePreset === 'year' && (
+                <label className="inline-flex items-center gap-2 px-3 py-2 rounded-full bg-sky-50 text-sm border border-sky-100">
+                  <span className="text-gray-600">Year</span>
+                  <ReportFilterDropdown
+                    id="report-year"
+                    label="Choose report year"
+                    value={selectedYear}
+                    options={yearOptions}
+                    onChange={handleYearChange}
+                  />
+                </label>
+              )}
               <div className="inline-flex items-center gap-2 px-3 py-2 rounded-full bg-sky-50 text-sm border border-sky-100">
                 <Calendar className="w-4 h-4 text-gray-500" />
                 <input
                   type="date"
                   value={fromDate}
-                  onChange={e => setFromDate(e.target.value)}
+                  onChange={e => {
+                    setDatePreset('custom')
+                    setFromDate(e.target.value)
+                  }}
                   className="bg-transparent outline-none"
                 />
                 <span>To</span>
                 <input
                   type="date"
                   value={toDate}
-                  onChange={e => setToDate(e.target.value)}
+                  onChange={e => {
+                    setDatePreset('custom')
+                    setToDate(e.target.value)
+                  }}
                   className="bg-transparent outline-none"
                 />
               </div>
-              <select className="px-3 py-2 rounded-full bg-sky-50 text-sm border border-sky-100">
-                <option>All Firms</option>
-              </select>
               <select className="px-3 py-2 rounded-full bg-sky-50 text-sm border border-sky-100">
                 <option>All Users</option>
               </select>
@@ -646,13 +964,37 @@ export default function Reports() {
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-bold text-slate-800">Transactions</h3>
                 <div className="flex items-center gap-4 text-gray-500">
-                  <Search className="w-5 h-5" />
-                  <BarChart3 className="w-5 h-5" />
-                  <button onClick={exportSalesCsv} title="Export CSV">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChartType('histogram')
+                      setReportType('charts')
+                    }}
+                    aria-label="Open visual analytics histogram"
+                    data-tooltip="Visual analytics"
+                    className="reports-toolbar-action"
+                  >
+                    <BarChart3 className="w-5 h-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={exportSalesCsv}
+                    aria-label="Export CSV"
+                    data-tooltip="Export CSV"
+                    className="reports-toolbar-action is-export"
+                  >
                     <Download className="w-5 h-5 text-emerald-600" />
                   </button>
-                  <Printer className="w-5 h-5" />
-                  <Settings className="w-5 h-5" />
+                  <button
+                    type="button"
+                    onClick={printSalesReport}
+                    disabled={salesRows.length === 0}
+                    aria-label="Print all filtered transaction records"
+                    data-tooltip="Print all records"
+                    className="reports-toolbar-action"
+                  >
+                    <Printer className="w-5 h-5" />
+                  </button>
                 </div>
               </div>
 

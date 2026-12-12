@@ -252,11 +252,18 @@ export default function Topbar({ onOpenMenu }) {
           <span>{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
         </div>
         {currentUser?.logoUrl && (
-          <img
-            src={currentUser.logoUrl}
-            alt={`${currentUser.businessName || 'Business'} logo`}
-            className="h-7 w-10 shrink-0 rounded-full border border-slate-200 bg-white object-contain p-0.5"
-          />
+          <Link
+            to="/settings?tab=account#business-logo"
+            aria-label="Manage business logo"
+            data-tooltip="Manage business logo"
+            className="workspace-business-logo-link shrink-0 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+          >
+            <img
+              src={currentUser.logoUrl}
+              alt={`${currentUser.businessName || 'Business'} logo`}
+              className="h-7 w-10 rounded-full border border-slate-200 bg-white object-contain p-0.5"
+            />
+          </Link>
         )}
         <div className="min-w-0 max-w-[100px] text-right sm:max-w-[170px] xl:max-w-none xl:text-left">
           <span className="hidden text-gray-500 xl:inline">Account:</span>
@@ -266,6 +273,14 @@ export default function Topbar({ onOpenMenu }) {
         </div>
         <div className="hidden h-2 w-2 rounded-full bg-green-500 sm:block"></div>
         <span className="hidden text-xs font-medium text-green-600 sm:block">Connected</span>
+        <span className="workspace-status-histogram hidden sm:inline-flex" aria-hidden="true">
+          {[10, 17, 12, 21, 14, 18, 9].map((height, index) => (
+            <span
+              key={index}
+              style={{ '--bar-height': `${height}px`, '--bar-delay': `${index * 110}ms` }}
+            />
+          ))}
+        </span>
         <button
           type="button"
           onClick={() => store.logout()}
