@@ -1,4 +1,5 @@
-import React, { useState, useMemo, useEffect } from 'react'
+import React, { useState, useMemo, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { toNumber, toCents, fromCents } from '../utils/math'
 import { Plus, Search, X } from 'lucide-react'
 
@@ -33,6 +34,8 @@ function ProductPicker({
   const selectedProduct = products?.find(p => p.id === row.productId)
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
+  const [menuPosition, setMenuPosition] = useState(null)
+  const pickerButtonRef = useRef(null)
   const trimmedQuery = query.trim()
   const filteredProducts = useMemo(() => {
     const needle = trimmedQuery.toLowerCase()
@@ -40,6 +43,40 @@ function ProductPicker({
     return (products || []).filter(p => p.name?.toLowerCase().includes(needle))
   }, [products, trimmedQuery])
   const exactMatch = (products || []).some(p => p.name?.toLowerCase() === trimmedQuery.toLowerCase())
+
+  useEffect(() => {
+    if (!open) {
+      setMenuPosition(null)
+      return
+    }
+
+    const updateMenuPosition = () => {
+      if (!pickerButtonRef.current) return
+      const rect = pickerButtonRef.current.getBoundingClientRect()
+      const margin = 8
+      const width = Math.min(Math.max(rect.width, 260), window.innerWidth - margin * 2)
+      const left = Math.max(margin, Math.min(rect.left, window.innerWidth - width - margin))
+      const spaceBelow = window.innerHeight - rect.bottom - margin
+      const spaceAbove = rect.top - margin
+      const openAbove = spaceBelow < 220 && spaceAbove > spaceBelow
+      const maxHeight = Math.max(140, Math.min(320, (openAbove ? spaceAbove : spaceBelow) - 4))
+
+      setMenuPosition({
+        top: openAbove ? Math.max(margin, rect.top - maxHeight - 4) : rect.bottom + 4,
+        left,
+        width,
+        maxHeight,
+      })
+    }
+
+    updateMenuPosition()
+    window.addEventListener('resize', updateMenuPosition)
+    window.addEventListener('scroll', updateMenuPosition, true)
+    return () => {
+      window.removeEventListener('resize', updateMenuPosition)
+      window.removeEventListener('scroll', updateMenuPosition, true)
+    }
+  }, [open])
 
   async function handleCreate(name = '') {
     if (!onCreateProduct) return
@@ -52,6 +89,7 @@ function ProductPicker({
     <div className="relative">
       <div className="flex gap-2">
         <button
+          ref={pickerButtonRef}
           type="button"
           onClick={() => setOpen(current => !current)}
           className="min-h-[34px] flex-1 px-2 py-1 border rounded text-left text-sm focus:outline-none focus:ring-1 focus:ring-sky-500 bg-white"
@@ -76,9 +114,18 @@ function ProductPicker({
         )}
       </div>
 
-      {open && (
-        <div className="absolute z-20 mt-1 w-full min-w-[260px] rounded border bg-white shadow-lg">
-          <div className="p-2 border-b flex items-center gap-2">
+      {open && menuPosition && createPortal(
+        <div
+          className="fixed rounded border bg-white shadow-xl"
+          style={{
+            top: menuPosition.top,
+            left: menuPosition.left,
+            width: menuPosition.width,
+            maxHeight: menuPosition.maxHeight,
+            zIndex: 10000,
+          }}
+        >
+          <div className="p-2 border-b flex items-center gap-2 bg-white">
             <Search className="w-4 h-4 text-gray-400" />
             <input
               autoFocus
@@ -89,7 +136,7 @@ function ProductPicker({
               placeholder="Search or type product name"
             />
           </div>
-          <div className="max-h-56 overflow-auto py-1">
+          <div className="overflow-auto py-1" style={{ maxHeight: Math.max(80, menuPosition.maxHeight - 48) }}>
             {filteredProducts.map(product => (
               <button
                 type="button"
@@ -128,7 +175,8 @@ function ProductPicker({
               <div className="px-3 py-3 text-sm text-gray-500">No products found</div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   )

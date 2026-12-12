@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { Plus, Search, Clock, X, Package, Users, FileText, ShoppingCart, Receipt, LogOut, Menu } from 'lucide-react'
 import useStore from '../store/useStore'
 import { toNumber } from '../utils/math'
+import Logo from './Logo'
 
 const includesQuery = (values, query) =>
   values
@@ -13,6 +14,9 @@ export default function Topbar({ onOpenMenu }) {
   const store = useStore()
   const currentUser = store.currentUser
   const location = useLocation()
+  const accountName = currentUser?.role === 'MANAGER' && currentUser?.businessName && currentUser?.fullName
+    ? `${currentUser.businessName} • ${currentUser.fullName}`
+    : currentUser?.businessName || currentUser?.fullName || 'My Account'
   const now = new Date()
   const [query, setQuery] = useState('')
   const [isFocused, setIsFocused] = useState(false)
@@ -146,24 +150,32 @@ export default function Topbar({ onOpenMenu }) {
   return (
     <header className="workspace-topbar sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b bg-white p-3 sm:p-4">
       <button type="button" onClick={onOpenMenu} className="rounded-lg border border-slate-200 p-2 text-slate-700 lg:hidden" aria-label="Open navigation"><Menu className="h-5 w-5" /></button>
-      <div className="order-2 flex w-full gap-2 sm:order-none sm:w-auto sm:gap-3">
+      <Link
+        to="/dashboard"
+        aria-label="EasyInventory home"
+        className="flex items-center gap-1.5 text-slate-800 lg:hidden"
+      >
+        <Logo size={30} />
+      </Link>
+
+      <div className="order-3 flex w-full gap-2 lg:order-none lg:w-auto lg:gap-3">
         <Link
           to="/sale/new"
-          className="workspace-topbar-primary flex flex-1 items-center justify-center gap-2 px-3 py-2 bg-sky-600 text-white rounded-lg hover:bg-sky-700 font-medium text-sm transition sm:flex-none sm:px-4"
+          className="workspace-topbar-primary flex flex-1 items-center justify-center gap-2 px-3 py-2 bg-sky-600 text-white rounded-lg hover:bg-sky-700 font-medium text-sm transition lg:flex-none lg:px-4"
         >
           <Plus className="w-4 h-4" />
           New Sale
         </Link>
         <Link
           to="/items"
-          className="workspace-topbar-secondary flex flex-1 items-center justify-center gap-2 px-3 py-2 rounded-lg font-medium text-sm transition sm:flex-none sm:px-4"
+          className="workspace-topbar-secondary flex flex-1 items-center justify-center gap-2 px-3 py-2 rounded-lg font-medium text-sm transition lg:flex-none lg:px-4"
         >
           <Plus className="w-4 h-4" />
           Manage Items
         </Link>
       </div>
 
-      <div className="relative order-3 w-full flex-1 lg:order-none lg:w-auto lg:max-w-2xl">
+      <div className="relative min-w-0 flex-1 lg:mx-0 lg:w-auto lg:max-w-2xl">
         <div className="workspace-search flex items-center gap-2 px-3 py-2 border rounded-lg bg-gray-50 focus-within:bg-white focus-within:ring-2 focus-within:ring-sky-500">
           <Search className="w-4 h-4 text-gray-500 flex-shrink-0" />
           <input
@@ -234,17 +246,15 @@ export default function Topbar({ onOpenMenu }) {
         )}
       </div>
 
-      <div className="ml-auto flex items-center gap-2 text-sm text-gray-600 sm:gap-4">
+      <div className="ml-auto flex min-w-0 flex-shrink-0 items-center gap-2 text-sm text-gray-600 sm:gap-3 lg:gap-4">
         <div className="hidden items-center gap-2 rounded-lg bg-gray-50 px-3 py-2 md:flex">
           <Clock className="w-4 h-4 text-gray-500" />
           <span>{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
         </div>
-        <div className="hidden text-xs xl:block">
-          <span className="text-gray-500">Account:</span>
-          <span className="font-semibold text-gray-900 ml-1">
-            {currentUser?.role === 'MANAGER' && currentUser?.businessName && currentUser?.fullName
-              ? `${currentUser.businessName} • ${currentUser.fullName}`
-              : currentUser?.businessName || 'My Account'}
+        <div className="min-w-0 max-w-[100px] text-right sm:max-w-[170px] xl:max-w-none xl:text-left">
+          <span className="hidden text-gray-500 xl:inline">Account:</span>
+          <span title={accountName} className="ml-1 block truncate text-[10px] font-semibold text-gray-900 sm:text-xs xl:inline">
+            {accountName}
           </span>
         </div>
         <div className="hidden h-2 w-2 rounded-full bg-green-500 sm:block"></div>

@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import SettingsPanel from '../components/SettingsPanel'
 import DeleteAccountModal from '../components/DeleteAccountModal'
 import useStore from '../store/useStore'
 import { toNumber } from '../utils/math'
-import { Settings as SettingsIcon, Package, Users, DollarSign, Trash2 } from 'lucide-react'
+import { Settings as SettingsIcon, Package, Users, IndianRupee, Trash2 } from 'lucide-react'
 
 export default function Settings() {
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedTab = searchParams.get('tab')
   const [activeTab, setActiveTab] = useState(() => requestedTab === 'account' ? 'account' : 'general')
@@ -49,6 +50,7 @@ export default function Settings() {
         </div>
       </div>
       <button
+        type="button"
         onClick={action}
         disabled={loading}
         className="px-3 py-1 text-xs bg-sky-600 hover:bg-sky-700 disabled:bg-gray-400 text-white rounded transition"
@@ -167,21 +169,21 @@ export default function Settings() {
             title="Products"
             description={`Currently managing ${store.products.length} products with ${store.products.reduce((s, p) => s + toNumber(p.stock), 0)} total units in stock`}
             actionText="Manage"
-            action={() => alert('Product management coming soon!')}
+            action={() => navigate('/items')}
           />
           <ManagementCard
             icon={Users}
             title="Customers"
             description={`${store.customers.length} customers in database. ${store.customers.filter(c => toNumber(c.balance) > 0).length} have outstanding credits`}
             actionText="Manage"
-            action={() => alert('Customer management coming soon!')}
+            action={() => navigate('/parties')}
           />
           <ManagementCard
-            icon={DollarSign}
+            icon={IndianRupee}
             title="Transactions"
             description={`Total sales: ${store.sales.length} | Total expenses: ${store.expenses.length}`}
             actionText="View"
-            action={() => alert('Transaction management coming soon!')}
+            action={() => navigate('/sales')}
           />
 
           {/* Data Summary */}

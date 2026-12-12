@@ -611,7 +611,10 @@ const useStore = create((set, get) => ({
       const install = toNumber(s.installationCharge) || 0
       const service = toNumber(s.serviceCharge) || 0
       const other = toNumber(s.otherCharges) || 0
-      return sum + partsTotal + mech + labour + install + service + other
+      const custom = Array.isArray(s.customCharges)
+        ? s.customCharges.reduce((chargeTotal, charge) => chargeTotal + toNumber(charge.amount), 0)
+        : 0
+      return sum + partsTotal + mech + labour + install + service + other + custom
     }, 0)
   },
 

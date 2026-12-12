@@ -18,7 +18,9 @@ export default function BillTemplate({ sale, customer, items, business }) {
   const installationCharge = toNumber(sale.installationCharge || 0)
   const serviceCharge = toNumber(sale.serviceCharge || 0)
   const otherCharges = toNumber(sale.otherCharges || 0)
+  const customCharges = Array.isArray(sale.customCharges) ? sale.customCharges : []
   const totalServiceCharges = mechanicCharge + labourCharge + installationCharge + serviceCharge + otherCharges
+    + customCharges.reduce((sum, charge) => sum + toNumber(charge.amount), 0)
 
   return (
     <div className="w-full max-w-2xl mx-auto p-8 bg-white print:p-0 print:max-w-none">
@@ -136,6 +138,12 @@ export default function BillTemplate({ sale, customer, items, business }) {
             <span className="text-right">{formatCurrency(otherCharges)}</span>
           </div>
         )}
+        {customCharges.filter(charge => toNumber(charge.amount) > 0).map((charge, index) => (
+          <div key={`${charge.name}-${index}`} className="grid grid-cols-2 gap-4 text-sm mb-2">
+            <span className="font-semibold">{charge.name}:</span>
+            <span className="text-right">{formatCurrency(charge.amount)}</span>
+          </div>
+        ))}
 
         {totalServiceCharges > 0 && (
           <div className="grid grid-cols-2 gap-4 text-sm mb-2">

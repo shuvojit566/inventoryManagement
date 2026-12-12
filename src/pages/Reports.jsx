@@ -329,6 +329,9 @@ export default function Reports() {
         sale.serviceCharge,
         sale.otherCharges,
       ].reduce((sum, value) => sum + toNumber(value), 0)
+        + (Array.isArray(sale.customCharges)
+          ? sale.customCharges.reduce((sum, charge) => sum + toNumber(charge.amount), 0)
+          : 0)
       const productRevenue = (Array.isArray(sale.items) ? sale.items : [])
         .reduce((sum, item) => sum + toNumber(item.amount), 0)
 

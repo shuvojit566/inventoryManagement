@@ -62,7 +62,9 @@ export function formatBillForShare(sale, storeData) {
   const installationCharge = toNumber(sale.installationCharge || 0)
   const serviceCharge = toNumber(sale.serviceCharge || 0)
   const otherCharges = toNumber(sale.otherCharges || 0)
+  const customCharges = Array.isArray(sale.customCharges) ? sale.customCharges : []
   const totalService = mechanicCharge + labourCharge + installationCharge + serviceCharge + otherCharges
+    + customCharges.reduce((sum, charge) => sum + toNumber(charge.amount), 0)
   const total = toNumber(sale.total)
 
   return {
@@ -77,6 +79,7 @@ export function formatBillForShare(sale, storeData) {
     installationCharge,
     serviceCharge,
     otherCharges,
+    customCharges,
     totalService,
     total,
   }
@@ -86,10 +89,17 @@ export function formatBillForShare(sale, storeData) {
  * Generate HTML for bill printing
  */
 export function generateBillHTML(formattedBill) {
-  const { business, customer, items, subtotal, totalTax, mechanicCharge, labourCharge, installationCharge, serviceCharge, otherCharges, total, paymentMode, date, id } = formattedBill
+  const { business, customer, items, subtotal, totalTax, mechanicCharge, labourCharge, installationCharge, serviceCharge, otherCharges, customCharges = [], totalService, total, paymentMode, date, id } = formattedBill
 
   const formatCurrency = val => `Rs. ${toNumber(val).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   const formatDate = dateStr => new Date(dateStr).toLocaleDateString('en-GB')
+  const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character])
 
   return `
     <!DOCTYPE html>
@@ -213,10 +223,17 @@ export function generateBillHTML(formattedBill) {
             </div>
           ` : ''}
 
-          ${ (mechanicCharge + labourCharge + installationCharge + serviceCharge + otherCharges) > 0 ? `
+          ${customCharges.filter(charge => toNumber(charge.amount) > 0).map(charge => `
+            <div class="summary-row">
+              <label>${escapeHtml(charge.name)}:</label>
+              <span class="value">${formatCurrency(charge.amount)}</span>
+            </div>
+          `).join('')}
+
+          ${totalService > 0 ? `
             <div class="summary-row">
               <label>Labour / Service Charges:</label>
-              <span class="value">${formatCurrency(mechanicCharge + labourCharge + installationCharge + serviceCharge + otherCharges)}</span>
+              <span class="value">${formatCurrency(totalService)}</span>
             </div>
           ` : ''}
 

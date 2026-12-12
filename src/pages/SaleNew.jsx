@@ -1,13 +1,20 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import DynamicItemTable from '../components/DynamicItemTable'
 import BillShareModal from '../components/BillShareModal'
 import { toNumber, fromCents } from '../utils/math'
 import { sanitizePhoneInput, isValidPhoneNumber } from '../utils/phone'
 import useStore from '../store/useStore'
-import { AlertCircle, Check, Printer, Send } from 'lucide-react'
+import { AlertCircle, Check, ChevronDown, Plus, Printer, Send, X } from 'lucide-react'
 import { printBill, formatBillForShare, generateBillShareURL } from '../utils/billShare'
 
 export default function SaleNew() {
+  const chargeOptions = [
+    { id: 'mechanicCharge', label: 'Mechanic Charge' },
+    { id: 'labourCharge', label: 'Labour Charge' },
+    { id: 'installationCharge', label: 'Installation Charge' },
+    { id: 'serviceCharge', label: 'Service Charge' },
+    { id: 'otherCharges', label: 'Other Charges' },
+  ]
   const [taxInclusive, setTaxInclusive] = useState(false)
   const [roundOff, setRoundOff] = useState(true)
   const [subtotalC, setSubtotalC] = useState(0)
@@ -17,11 +24,11 @@ export default function SaleNew() {
   const [billingAddress, setBillingAddress] = useState('')
   const [stateOfSupply, setStateOfSupply] = useState('')
   const [invoiceDate, setInvoiceDate] = useState(() => new Date().toISOString().split('T')[0])
-  const [mechanicCharge, setMechanicCharge] = useState(0)
-  const [labourCharge, setLabourCharge] = useState(0)
-  const [installationCharge, setInstallationCharge] = useState(0)
-  const [serviceCharge, setServiceCharge] = useState(0)
-  const [otherCharges, setOtherCharges] = useState(0)
+  const [chargeItems, setChargeItems] = useState([])
+  const [chargeMenuOpen, setChargeMenuOpen] = useState(false)
+  const [customChargeName, setCustomChargeName] = useState('')
+  const [customChargeAmount, setCustomChargeAmount] = useState('')
+  const customChargeId = useRef(0)
   const [receivedAmount, setReceivedAmount] = useState(0)
   const [items, setItems] = useState([])
   const [resetKey, setResetKey] = useState(0)
@@ -46,12 +53,7 @@ export default function SaleNew() {
   const selectedCustomerRecord = store.getCustomer(selectedCustomer)
   const invoiceNo = `INV-${Date.now() % 100000}`
   const roundedSubtotalC = roundOff ? Math.round(subtotalC / 100) * 100 : subtotalC
-  const mechanicChargeC = Math.round(toNumber(mechanicCharge) * 100)
-  const labourChargeC = Math.round(toNumber(labourCharge) * 100)
-  const installationChargeC = Math.round(toNumber(installationCharge) * 100)
-  const serviceChargeC = Math.round(toNumber(serviceCharge) * 100)
-  const otherChargesC = Math.round(toNumber(otherCharges) * 100)
-  const totalChargesC = mechanicChargeC + labourChargeC + installationChargeC + serviceChargeC + otherChargesC
+  const totalChargesC = chargeItems.reduce((sum, charge) => sum + Math.round(toNumber(charge.amount) * 100), 0)
   const finalTotalC = roundedSubtotalC + totalChargesC
   const finalTotal = toNumber(fromCents(finalTotalC))
   const balanceAmount = Math.max(0, finalTotal - toNumber(receivedAmount))
@@ -79,11 +81,10 @@ export default function SaleNew() {
     if (!customerForm.phone.trim() || !isValidPhoneNumber(customerForm.phone)) {
       errors.phone = 'Phone number must be exactly 10 digits'
     }
-    if (!customerForm.email.trim() || !isValidEmail(customerForm.email)) {
-      errors.email = 'Valid email address is required'
+    if (customerForm.email.trim() && !isValidEmail(customerForm.email)) {
+      errors.email = 'Enter a valid email address or leave it blank.'
     }
     if (!customerForm.address.trim()) errors.address = 'Address is required'
-    if (!customerForm.gst.trim()) errors.gst = 'GST number is required'
     setCustomerErrors(errors)
     return Object.keys(errors).length === 0
   }
@@ -164,15 +165,54 @@ export default function SaleNew() {
     setPhone('')
     setBillingAddress('')
     setStateOfSupply('')
-    setMechanicCharge(0)
-    setLabourCharge(0)
-    setInstallationCharge(0)
-    setServiceCharge(0)
-    setOtherCharges(0)
+    setChargeItems([])
+    setChargeMenuOpen(false)
+    setCustomChargeName('')
+    setCustomChargeAmount('')
     setReceivedAmount(0)
     setPaymentMode('cash')
     setResetKey(key => key + 1)
     setErrors({})
+  }
+
+  const toggleCharge = option => {
+    setChargeItems(current => (
+      current.some(charge => charge.id === option.id)
+        ? current.filter(charge => charge.id !== option.id)
+        : [...current, { ...option, amount: '' }]
+    ))
+  }
+
+  const updateChargeAmount = (id, amount) => {
+    setChargeItems(current => current.map(charge => (
+      charge.id === id ? { ...charge, amount } : charge
+    )))
+  }
+
+  const addCustomCharge = () => {
+    const name = customChargeName.trim()
+    if (!name) {
+      setMessage({ type: 'error', text: 'Enter a name for the custom charge.' })
+      return
+    }
+    if (chargeItems.some(charge => charge.label.toLowerCase() === name.toLowerCase())) {
+      setMessage({ type: 'error', text: 'A charge with that name is already added.' })
+      return
+    }
+
+    customChargeId.current += 1
+    setChargeItems(current => [
+      ...current,
+      {
+        id: `custom-${customChargeId.current}`,
+        label: name,
+        amount: customChargeAmount,
+        custom: true,
+      },
+    ])
+    setCustomChargeName('')
+    setCustomChargeAmount('')
+    setMessage(null)
   }
 
   async function onSave() {
@@ -224,11 +264,14 @@ export default function SaleNew() {
         phone,
         billingAddress,
         stateOfSupply,
-        mechanicCharge: toNumber(mechanicCharge),
-        labourCharge: toNumber(labourCharge),
-        installationCharge: toNumber(installationCharge),
-        serviceCharge: toNumber(serviceCharge),
-        otherCharges: toNumber(otherCharges),
+        mechanicCharge: toNumber(chargeItems.find(charge => charge.id === 'mechanicCharge')?.amount),
+        labourCharge: toNumber(chargeItems.find(charge => charge.id === 'labourCharge')?.amount),
+        installationCharge: toNumber(chargeItems.find(charge => charge.id === 'installationCharge')?.amount),
+        serviceCharge: toNumber(chargeItems.find(charge => charge.id === 'serviceCharge')?.amount),
+        otherCharges: toNumber(chargeItems.find(charge => charge.id === 'otherCharges')?.amount),
+        customCharges: chargeItems
+          .filter(charge => charge.custom)
+          .map(({ label, amount }) => ({ name: label, amount: toNumber(amount) })),
         received: toNumber(receivedAmount),
         balance: balanceAmount,
         items: items
@@ -515,7 +558,7 @@ export default function SaleNew() {
                 {customerErrors.phone && <p className="text-xs text-red-600 mt-1">{customerErrors.phone}</p>}
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Email *</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Email (Optional)</label>
                 <input
                   type="email"
                   value={customerForm.email}
@@ -527,7 +570,7 @@ export default function SaleNew() {
                 {customerErrors.email && <p className="text-xs text-red-600 mt-1">{customerErrors.email}</p>}
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">GST Number *</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">GST Number (Optional)</label>
                 <input
                   type="text"
                   value={customerForm.gst}
@@ -607,72 +650,91 @@ export default function SaleNew() {
         </div>
 
         <div className="space-y-3">
-          <div className="grid grid-cols-1 gap-2">
-            <div className="grid grid-cols-1 sm:grid-cols-[1fr_150px_70px] items-center gap-3">
-              <label className="text-sm font-semibold text-gray-600">Mechanic Charge</label>
-              <input
-                type="number"
-                value={mechanicCharge}
-                onChange={e => setMechanicCharge(e.target.value === '' ? '' : e.target.value)}
-                className="px-3 py-2 border rounded text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
-                min="0"
-                step="0.01"
-              />
-              <span className="text-right font-semibold">{toNumber(mechanicCharge).toFixed(2)}</span>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setChargeMenuOpen(open => !open)}
+                aria-expanded={chargeMenuOpen}
+                className="w-full flex items-center justify-between px-3 py-2 border rounded text-sm text-left focus:outline-none focus:ring-2 focus:ring-sky-500"
+              >
+                <span>{chargeItems.length ? `${chargeItems.length} charge${chargeItems.length === 1 ? '' : 's'} selected` : 'Select charges'}</span>
+                <ChevronDown size={16} aria-hidden="true" />
+              </button>
+              {chargeMenuOpen && (
+                <div className="absolute z-10 mt-1 w-full rounded border bg-white p-2 shadow-lg">
+                  {chargeOptions.map(option => (
+                    <label key={option.id} className="flex items-center gap-2 px-2 py-2 text-sm hover:bg-gray-50">
+                      <input
+                        type="checkbox"
+                        checked={chargeItems.some(charge => charge.id === option.id)}
+                        onChange={() => toggleCharge(option)}
+                        className="accent-sky-600"
+                      />
+                      {option.label}
+                    </label>
+                  ))}
+                </div>
+              )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-[1fr_150px_70px] items-center gap-3">
-              <label className="text-sm font-semibold text-gray-600">Labour Charge</label>
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_120px_auto] items-center gap-2">
+              <input
+                type="text"
+                value={customChargeName}
+                onChange={e => setCustomChargeName(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addCustomCharge() } }}
+                placeholder="Custom charge name"
+                aria-label="Custom charge name"
+                className="min-w-0 px-3 py-2 border rounded text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+              />
               <input
                 type="number"
-                value={labourCharge}
-                onChange={e => setLabourCharge(e.target.value === '' ? '' : e.target.value)}
-                className="px-3 py-2 border rounded text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+                value={customChargeAmount}
+                onChange={e => setCustomChargeAmount(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addCustomCharge() } }}
+                placeholder="Amount"
+                aria-label="Custom charge amount"
                 min="0"
                 step="0.01"
+                className="min-w-0 px-3 py-2 border rounded text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
               />
-              <span className="text-right font-semibold">{toNumber(labourCharge).toFixed(2)}</span>
+              <button
+                type="button"
+                onClick={addCustomCharge}
+                className="flex items-center justify-center gap-1 px-3 py-2 rounded bg-sky-50 text-sky-700 text-sm hover:bg-sky-100"
+              >
+                <Plus size={16} aria-hidden="true" /> Add
+              </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-[1fr_150px_70px] items-center gap-3">
-              <label className="text-sm font-semibold text-gray-600">Installation Charge</label>
-              <input
-                type="number"
-                value={installationCharge}
-                onChange={e => setInstallationCharge(e.target.value === '' ? '' : e.target.value)}
-                className="px-3 py-2 border rounded text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
-                min="0"
-                step="0.01"
-              />
-              <span className="text-right font-semibold">{toNumber(installationCharge).toFixed(2)}</span>
+            <div className="grid grid-cols-1 gap-2">
+              {chargeItems.map(charge => (
+                <div key={charge.id} className="grid grid-cols-1 sm:grid-cols-[1fr_150px_70px] items-center gap-3">
+                  <div className="flex items-center justify-between gap-2 text-sm font-semibold text-gray-600">
+                    <span>{charge.label}</span>
+                    <button
+                      type="button"
+                      onClick={() => setChargeItems(current => current.filter(item => item.id !== charge.id))}
+                      aria-label={`Remove ${charge.label}`}
+                      title={`Remove ${charge.label}`}
+                      className="text-gray-400 hover:text-red-600"
+                    >
+                      <X size={16} aria-hidden="true" />
+                    </button>
+                  </div>
+                  <input
+                    type="number"
+                    value={charge.amount}
+                    onChange={e => updateChargeAmount(charge.id, e.target.value)}
+                    className="px-3 py-2 border rounded text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    min="0"
+                    step="0.01"
+                    aria-label={`${charge.label} amount`}
+                  />
+                  <span className="text-right font-semibold">{toNumber(charge.amount).toFixed(2)}</span>
+                </div>
+              ))}
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-[1fr_150px_70px] items-center gap-3">
-              <label className="text-sm font-semibold text-gray-600">Service Charge</label>
-              <input
-                type="number"
-                value={serviceCharge}
-                onChange={e => setServiceCharge(e.target.value === '' ? '' : e.target.value)}
-                className="px-3 py-2 border rounded text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
-                min="0"
-                step="0.01"
-              />
-              <span className="text-right font-semibold">{toNumber(serviceCharge).toFixed(2)}</span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-[1fr_150px_70px] items-center gap-3">
-              <label className="text-sm font-semibold text-gray-600">Other Charges</label>
-              <input
-                type="number"
-                value={otherCharges}
-                onChange={e => setOtherCharges(e.target.value === '' ? '' : e.target.value)}
-                className="px-3 py-2 border rounded text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
-                min="0"
-                step="0.01"
-              />
-              <span className="text-right font-semibold">{toNumber(otherCharges).toFixed(2)}</span>
-            </div>
-          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-[1fr_150px_70px] items-center gap-3">
             <label htmlFor="roundoff" className="text-sm text-gray-700 flex items-center gap-2">
