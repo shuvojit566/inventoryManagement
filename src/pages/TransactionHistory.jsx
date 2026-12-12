@@ -5,6 +5,7 @@ import html2pdf from 'html2pdf.js'
 import * as XLSX from 'xlsx'
 import useStore from '../store/useStore'
 import { toNumber } from '../utils/math'
+import { formatBillForShare, printBill } from '../utils/billShare'
 import BillShareModal from '../components/BillShareModal'
 import DeleteConfirmModal from '../components/DeleteConfirmModal'
 
@@ -253,136 +254,13 @@ export default function TransactionHistory({ type }) {
 
   const printInvoice = (record) => {
     if (!record) return
-    const businessName = store.currentUser?.businessName || 'EasyInventory'
-    const businessAddress = store.currentUser?.businessAddress || ''
-    const businessPhone = store.currentUser?.phone || ''
-    const logo = store.currentUser?.logoUrl || ''
-    const payments = Array.isArray(record.payments) ? record.payments : []
-    const totalReceived = payments.reduce((s, p) => s + toNumber(p.amount), 0)
-    const balance = Math.max(0, toNumber(record.total) - totalReceived)
-
-    const itemsHtml = (Array.isArray(record.items) ? record.items : []).map((it, idx) => {
-      const product = store.getProduct(it.productId)
-      const name = product?.name || it.productId || ''
-      return `
-        <tr>
-          <td style="padding:6px;border:1px solid #ddd;text-align:center">${idx + 1}</td>
-          <td style="padding:6px;border:1px solid #ddd">${name}</td>
-          <td style="padding:6px;border:1px solid #ddd;text-align:right">${toNumber(it.qty)}</td>
-          <td style="padding:6px;border:1px solid #ddd;text-align:right">₹${toNumber(it.price).toFixed(2)}</td>
-          <td style="padding:6px;border:1px solid #ddd;text-align:right">₹${toNumber(it.amount).toFixed(2)}</td>
-        </tr>`
-    }).join('')
-
-    const paymentsHtml = payments.length > 0 ? payments.map(p => `
-      <tr>
-        <td style="padding:6px;border:1px solid #ddd">${p.date}</td>
-        <td style="padding:6px;border:1px solid #ddd">${p.method}</td>
-        <td style="padding:6px;border:1px solid #ddd;text-align:right">₹${toNumber(p.amount).toFixed(2)}</td>
-        <td style="padding:6px;border:1px solid #ddd">${p.notes || ''}</td>
-      </tr>
-    `).join('') : '<tr><td colspan="4" style="padding:6px;border:1px solid #ddd;text-align:center">No payments recorded</td></tr>'
-
-    const html = `<!doctype html>
-      <html>
-      <head>
-        <meta charset="utf-8">
-        <title>Invoice ${record.invoice}</title>
-        <style>
-          body { font-family: Arial, Helvetica, sans-serif; color:#222; padding:20px }
-          .header { display:flex; align-items:center; justify-content:space-between }
-          .logo { width:120px; height:60px; border-radius:50%; object-fit:contain }
-          .invoice-meta { text-align:right }
-          table { width:100%; border-collapse:collapse; margin-top:12px }
-          th { background:#f7f7f7; padding:8px; border:1px solid #ddd; text-align:left }
-          td { padding:6px; border:1px solid #ddd }
-          .summary { margin-top:12px; width:100%; }
-          .summary td { border:none; padding:4px }
-          @media print { body { margin:0 } .no-print { display:none !important } }
-        </style>
-      </head>
-      <body>
-        <div class="header">
-          <div>
-            <h2 style="margin:0">${businessName}</h2>
-            <div style="font-size:12px;color:#555">${businessAddress}</div>
-            <div style="font-size:12px;color:#555">${businessPhone}</div>
-          </div>
-          <div class="invoice-meta">
-            ${logo ? `<img src="${logo}" class="logo" />` : ''}
-            <div><strong>Invoice:</strong> ${record.invoice}</div>
-            <div><strong>Date:</strong> ${record.date ? record.date.slice(0,10) : ''}</div>
-            ${record.billingTime ? `<div><strong>Billing Time:</strong> ${formatTime(record.billingTime)}</div>` : ''}
-            <div><strong>Payment:</strong> ${record.paymentMode || ''}</div>
-            <div><strong>Status:</strong> ${record.balance === 0 || balance === 0 ? 'Paid' : 'Pending'}</div>
-          </div>
-        </div>
-
-        <hr />
-
-        <div style="margin-top:8px">
-          <strong>Bill To:</strong>
-          <div>${record.partyName || ''}</div>
-          <div style="font-size:12px;color:#555">${record.note || ''}</div>
-        </div>
-
-        <table>
-          <thead>
-            <tr>
-              <th style="width:40px">#</th>
-              <th>Item</th>
-              <th style="width:80px;text-align:right">Qty</th>
-              <th style="width:110px;text-align:right">Unit Price</th>
-              <th style="width:120px;text-align:right">Amount</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${itemsHtml}
-          </tbody>
-        </table>
-
-        <table class="summary" style="margin-top:8px">
-          <tr>
-            <td style="width:60%"></td>
-            <td style="text-align:right; width:40%">
-              <table style="width:100%">
-                <tr><td>Subtotal</td><td style="text-align:right">₹${toNumber(record.total).toFixed(2)}</td></tr>
-                <tr><td>Total Received</td><td style="text-align:right">₹${totalReceived.toFixed(2)}</td></tr>
-                <tr><td><strong>Balance</strong></td><td style="text-align:right"><strong>₹${balance.toFixed(2)}</strong></td></tr>
-              </table>
-            </td>
-          </tr>
-        </table>
-
-        <h4 style="margin-top:18px">Payment History</h4>
-        <table>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Method</th>
-              <th style="text-align:right">Amount</th>
-              <th>Notes</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${paymentsHtml}
-          </tbody>
-        </table>
-
-        <div style="margin-top:20px; font-size:12px; color:#666">Thank you for your business!</div>
-      </body>
-      </html>`
-
-    const w = window.open('', '_blank')
-    if (!w) {
-      alert('Popup blocked. Please allow popups to print the invoice.')
-      return
-    }
-    w.document.open()
-    w.document.write(html)
-    w.document.close()
-    w.focus()
-    setTimeout(() => { w.print(); /* do not auto-close to allow user to save */ }, 500)
+    const formattedBill = formatBillForShare(record, {
+      customers: store.customers,
+      products: store.products,
+      businesses: store.businesses,
+      currentUser: store.currentUser,
+    })
+    printBill(formattedBill)
   }
 
   const toggleSort = (field) => {

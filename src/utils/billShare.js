@@ -78,11 +78,13 @@ export function generateBillShareURL(sale, storeData) {
 export function formatBillForShare(sale, storeData) {
   const isPurchase = Boolean(sale.supplierId && !sale.customerId)
   const partyId = isPurchase ? sale.supplierId : sale.customerId
-  const customer = storeData.customers.find(c => c.id === partyId)
-  const business = getBusinessDetails(storeData)
+  const customers = Array.isArray(storeData?.customers) ? storeData.customers : []
+  const products = Array.isArray(storeData?.products) ? storeData.products : []
+  const customer = customers.find(c => c.id === partyId)
+  const business = getBusinessDetails(storeData || {})
 
   const items = (Array.isArray(sale.items) ? sale.items : []).map(item => {
-    const product = storeData.products.find(p => p.id === item.productId)
+    const product = products.find(p => p.id === item.productId)
     return {
       ...item,
       productName: product?.name || 'Unknown Product',
@@ -134,14 +136,39 @@ export function formatBillForShare(sale, storeData) {
  * Generate HTML for bill printing
  */
 export function generateBillHTML(formattedBill) {
-  const { business, customer, items, subtotal, totalTax, mechanicCharge, labourCharge, installationCharge, serviceCharge, otherCharges, customCharges = [], totalService, total, paymentMode, date, billingTime, id, transactionType, partyLabel = 'Customer' } = formattedBill
+  const {
+    business = {},
+    customer,
+    items = [],
+    subtotal,
+    totalTax,
+    payments = [],
+    mechanicCharge,
+    labourCharge,
+    installationCharge,
+    serviceCharge,
+    otherCharges,
+    customCharges = [],
+    total,
+    received,
+    balance,
+    paymentMode,
+    date,
+    billingTime,
+    id,
+    transactionType,
+  } = formattedBill
   const isPurchase = transactionType === 'purchase'
-  const documentLabel = isPurchase ? 'Purchase' : 'Invoice'
   const documentNumber = getDocumentNumber(id, isPurchase)
 
   const formatCurrency = val => `Rs. ${toNumber(val).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-  const formatDate = dateStr => new Date(dateStr).toLocaleDateString('en-GB')
-  const formatTime = dateStr => new Date(dateStr).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  const formatDate = dateStr => dateStr ? new Date(dateStr).toLocaleDateString('en-GB') : '-'
+  const formatTime = dateStr => {
+    const parsedDate = new Date(dateStr)
+    return Number.isNaN(parsedDate.getTime())
+      ? ''
+      : parsedDate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  }
   const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
     '&': '&amp;',
     '<': '&lt;',
@@ -149,155 +176,200 @@ export function generateBillHTML(formattedBill) {
     '"': '&quot;',
     "'": '&#39;',
   })[character])
+  const charges = [
+    { name: 'Mechanic charge', amount: mechanicCharge },
+    { name: 'Labour charge', amount: labourCharge },
+    { name: 'Installation charge', amount: installationCharge },
+    { name: 'Service charge', amount: serviceCharge },
+    { name: 'Other charges', amount: otherCharges },
+    ...customCharges.map(charge => ({ name: charge.name, amount: toNumber(charge.amount) })),
+  ].filter(charge => charge.name && toNumber(charge.amount) > 0)
+  const roundOff = toNumber(total) - toNumber(subtotal) - charges.reduce((sum, charge) => sum + toNumber(charge.amount), 0)
+  const itemRows = items.map((item, index) => `
+    <tr>
+      <td class="number">${String(index + 1).padStart(2, '0')}</td>
+      <td class="item-name">${escapeHtml(item.productName || 'Item')}</td>
+      <td class="align-right">${toNumber(item.qty).toLocaleString('en-IN', { maximumFractionDigits: 2 })} ${escapeHtml(item.unit || 'pcs')}</td>
+      <td class="align-right">${formatCurrency(item.price)}</td>
+      <td class="align-right">${formatCurrency(item.discount)}</td>
+      <td class="align-right">${formatCurrency(item.tax)}</td>
+      <td class="align-right amount">${formatCurrency(item.amount)}</td>
+    </tr>
+  `).join('')
+  const chargeRows = charges.map(charge => `
+    <div><span>${escapeHtml(charge.name)}</span><strong>${formatCurrency(charge.amount)}</strong></div>
+  `).join('')
+  const paymentRows = payments.map(payment => `
+    <tr>
+      <td>${escapeHtml(formatDate(payment.date))}</td>
+      <td>${escapeHtml(payment.method || '-')}</td>
+      <td>${escapeHtml(payment.notes || '-')}</td>
+      <td class="align-right">${formatCurrency(payment.amount)}</td>
+    </tr>
+  `).join('')
 
   return `
     <!DOCTYPE html>
     <html>
     <head>
       <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>${escapeHtml(documentNumber)}</title>
       <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: Arial, sans-serif; font-size: 12px; line-height: 1.4; color: #333; }
-        .container { max-width: 800px; margin: 0 auto; padding: 20px; }
-        .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #000; padding-bottom: 15px; }
-        .business-name { font-size: 18px; font-weight: bold; margin-bottom: 5px; }
-        .business-logo { display: block; width: 140px; height: 72px; border-radius: 50%; object-fit: contain; margin: 0 auto 8px; }
-        .business-info { font-size: 10px; color: #666; }
-        .invoice-title { font-size: 14px; font-weight: bold; margin-top: 10px; }
-        .invoice-details { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 15px 0; font-size: 11px; }
-        .detail-block { }
-        .detail-block label { font-weight: bold; display: inline-block; width: 80px; }
-        .table { width: 100%; border-collapse: collapse; margin: 20px 0; }
-        .table thead { background-color: #f0f0f0; }
-        .table th, .table td { padding: 8px; text-align: left; border-bottom: 1px solid #ddd; font-size: 11px; }
-        .table th { font-weight: bold; }
-        .table .text-right { text-align: right; }
-        .summary { width: 100%; margin-top: 20px; }
-        .summary-row { display: grid; grid-template-columns: 1fr 100px; gap: 10px; padding: 5px 0; font-size: 11px; }
-        .summary-row.total { font-weight: bold; font-size: 12px; border-top: 2px solid #000; border-bottom: 2px solid #000; padding: 8px 0; }
-        .summary-row label { font-weight: 500; }
-        .summary-row .value { text-align: right; }
-        .footer { margin-top: 20px; text-align: center; font-size: 10px; color: #666; border-top: 1px solid #ddd; padding-top: 10px; }
-        @media print { body { margin: 0; padding: 0; } .container { max-width: 100%; } }
+        body { padding: 26px; color: #33475b; background: #eef4f2; font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.5; }
+        .container { max-width: 900px; margin: 0 auto; padding: 34px; border: 1px solid #dfeae7; border-top: 6px solid #0f766e; border-radius: 16px; background: #fff; box-shadow: 0 16px 42px rgba(16, 74, 67, .09); }
+        .header { display: flex; align-items: flex-start; justify-content: space-between; gap: 22px; padding-bottom: 24px; border-bottom: 1px solid #e4efec; }
+        .brand { display: flex; min-width: 0; align-items: center; gap: 16px; }
+        .business-logo, .logo-fallback { display: grid; width: 96px; height: 68px; flex: 0 0 96px; place-items: center; border: 1px solid #d8eae6; border-radius: 50%; color: #0b5f59; background: #f0f8f6; object-fit: contain; }
+        .logo-fallback { font-size: 25px; font-weight: 750; }
+        .business-name { color: #20394c; font-size: 21px; font-weight: 750; letter-spacing: -.035em; }
+        .business-address { margin-top: 5px; color: #718295; font-size: 10px; }
+        .business-info { display: flex; flex-wrap: wrap; gap: 5px 13px; margin-top: 7px; color: #61798b; font-size: 9px; }
+        .invoice-info { display: grid; min-width: 150px; justify-items: end; gap: 6px; color: #718295; font-size: 10px; text-align: right; }
+        .invoice-title { padding: 6px 9px; border-radius: 999px; color: #0b5f59; background: #e8f5f2; font-size: 9px; font-weight: 750; letter-spacing: .07em; }
+        .invoice-info strong { color: #20394c; font-size: 17px; }
+        .parties { display: grid; margin: 21px 0; grid-template-columns: 1fr 1fr; gap: 13px; }
+        .party, .details { display: flex; min-width: 0; flex-direction: column; gap: 7px; padding: 15px; border: 1px solid #e4efec; border-radius: 11px; background: #f8fbfa; }
+        .section-label { color: #0f766e; font-size: 8px; font-weight: 750; letter-spacing: .12em; }
+        .party strong { color: #253e50; font-size: 14px; }
+        .party span:not(.section-label) { color: #65798a; font-size: 10px; }
+        .details > div { display: flex; justify-content: space-between; gap: 12px; font-size: 10px; }
+        .details > div span { color: #758698; }
+        .details > div strong { color: #344b5d; text-align: right; }
+        .items { width: 100%; border-collapse: collapse; font-size: 10px; }
+        .items th { padding: 11px 8px; color: #f6fffd; background: #0f766e; font-size: 8px; letter-spacing: .04em; text-align: left; white-space: nowrap; }
+        .items th:first-child { border-radius: 7px 0 0 0; }
+        .items th:last-child { border-radius: 0 7px 0 0; }
+        .items td { padding: 11px 8px; border-bottom: 1px solid #e9f0ee; color: #53687a; }
+        .items tbody tr:nth-child(even) { background: #f8fbfa; }
+        .items .number { width: 35px; color: #91a1ac; font-size: 9px; }
+        .items .item-name { color: #2e4658; font-weight: 650; }
+        .align-right { text-align: right; white-space: nowrap; }
+        .items .amount { color: #263f50; font-weight: 700; }
+        .totals { display: grid; margin-top: 22px; grid-template-columns: 1fr minmax(240px, .8fr); gap: 28px; }
+        .payment { display: flex; align-self: start; flex-direction: column; gap: 8px; padding: 15px; border: 1px solid #dcece7; border-radius: 11px; background: #f5faf8; }
+        .payment strong { color: #0b5f59; font-size: 13px; }
+        .payment span:not(.section-label) { color: #617789; font-size: 10px; }
+        .summary { display: grid; gap: 10px; }
+        .summary > div { display: flex; justify-content: space-between; gap: 12px; color: #64788a; font-size: 10px; }
+        .summary > div strong { color: #344b5d; text-align: right; }
+        .summary .grand-total { align-items: center; margin-top: 3px; padding: 13px 14px; border-radius: 9px; color: #e9fffb; background: #0b5f59; font-weight: 650; }
+        .summary .grand-total strong { color: #fff; font-size: 16px; }
+        .payment-history { display: grid; gap: 9px; margin-top: 22px; }
+        .payment-history table { width: 100%; border-collapse: collapse; font-size: 10px; }
+        .payment-history th { padding: 8px; color: #526a79; background: #edf5f2; font-size: 9px; text-align: left; }
+        .payment-history td { padding: 8px; border-bottom: 1px solid #e9f0ee; color: #53687a; }
+        .footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 25px; padding-top: 15px; border-top: 1px solid #e4efec; color: #7d8f9e; font-size: 9px; }
+        .footer strong { color: #0f766e; font-size: 10px; }
+        @media (max-width: 600px) {
+          body { padding: 10px; }
+          .container { padding: 20px 14px; }
+          .header { flex-direction: column; }
+          .invoice-info { width: 100%; justify-items: start; text-align: left; }
+          .parties, .totals { grid-template-columns: 1fr; gap: 10px; }
+          .items { min-width: 650px; }
+          .items-wrap { overflow-x: auto; }
+          .footer { flex-direction: column; }
+        }
+        @page { margin: 12mm; }
+        @media print {
+          body { padding: 0; background: #fff; }
+          .container { max-width: none; padding: 0; border: 0; border-top: 4px solid #0f766e; border-radius: 0; box-shadow: none; }
+          .header, .parties, .totals { break-inside: avoid; }
+          .items thead { display: table-header-group; }
+          .items tr { break-inside: avoid; }
+        }
       </style>
     </head>
     <body>
       <div class="container">
         <div class="header">
-          ${business.logoUrl ? `<img class="business-logo" src="${escapeHtml(business.logoUrl)}" alt="Business logo">` : ''}
-          <div class="business-name">${business.name || 'Invoice'}</div>
-          <div class="business-info">
-            ${business.address ? `<div>${business.address}</div>` : ''}
-            ${business.phone ? `<div>Phone: ${business.phone}</div>` : ''}
-            ${business.gst ? `<div>GST: ${business.gst}</div>` : ''}
+          <div class="brand">
+            ${business.logoUrl
+              ? `<img class="business-logo" src="${escapeHtml(business.logoUrl)}" alt="Business logo">`
+              : `<span class="logo-fallback">${escapeHtml((business.name || 'B').charAt(0).toUpperCase())}</span>`}
+            <div>
+              <div class="business-name">${escapeHtml(business.name || 'Your Business')}</div>
+              ${business.address ? `<div class="business-address">${escapeHtml(business.address)}</div>` : ''}
+              <div class="business-info">
+                ${business.phone ? `<span>Phone: ${escapeHtml(business.phone)}</span>` : ''}
+                ${business.gst ? `<span>GSTIN: ${escapeHtml(business.gst)}</span>` : ''}
+              </div>
+            </div>
           </div>
-          <div class="invoice-title">${isPurchase ? 'PURCHASE DETAILS' : 'INVOICE / BILL'}</div>
-        </div>
-
-        <div class="invoice-details">
-          <div class="detail-block">
-            <div><label>${documentLabel} No:</label> <strong>${documentNumber}</strong></div>
-            <div><label>Date:</label> ${formatDate(date)}</div>
-            ${billingTime ? `<div><label>Billing Time:</label> ${formatTime(billingTime)}</div>` : ''}
-            <div><label>Payment Mode:</label> ${paymentMode || 'Cash'}</div>
-          </div>
-          <div class="detail-block">
-            <div><label>${partyLabel}:</label> <strong>${customer?.name || 'N/A'}</strong></div>
-            ${customer?.phone ? `<div><label>Phone:</label> ${customer.phone}</div>` : ''}
-            ${customer?.address ? `<div><label>Address:</label> ${customer.address}</div>` : ''}
+          <div class="invoice-info">
+            <span class="invoice-title">${isPurchase ? 'PURCHASE RECEIPT' : 'TAX INVOICE'}</span>
+            <strong>${escapeHtml(documentNumber)}</strong>
+            <span>${escapeHtml(formatDate(date))}</span>
           </div>
         </div>
 
-        <table class="table">
+        <div class="parties">
+          <div class="party">
+            <span class="section-label">BILLED ${isPurchase ? 'FROM' : 'TO'}</span>
+            <strong>${escapeHtml(customer?.name || 'N/A')}</strong>
+            ${customer?.phone ? `<span>${escapeHtml(customer.phone)}</span>` : ''}
+            ${customer?.address ? `<span>${escapeHtml(customer.address)}</span>` : ''}
+          </div>
+          <div class="details">
+            <span class="section-label">TRANSACTION DETAILS</span>
+            <div><span>${isPurchase ? 'Purchase no.' : 'Invoice no.'}</span><strong>${escapeHtml(documentNumber)}</strong></div>
+            <div><span>Date</span><strong>${escapeHtml(formatDate(date))}</strong></div>
+            ${billingTime ? `<div><span>Billing time</span><strong>${escapeHtml(formatTime(billingTime))}</strong></div>` : ''}
+            <div><span>Payment mode</span><strong>${escapeHtml(paymentMode || 'Cash')}</strong></div>
+          </div>
+        </div>
+
+        <div class="items-wrap">
+        <table class="items">
           <thead>
             <tr>
-              <th style="width: 30px;">SN</th>
-              <th>Item Description</th>
-              <th class="text-right" style="width: 60px;">Qty</th>
-              <th class="text-right" style="width: 70px;">Unit Price</th>
-              <th class="text-right" style="width: 70px;">Discount</th>
-              <th class="text-right" style="width: 60px;">Tax</th>
-              <th class="text-right" style="width: 80px;">Amount</th>
+              <th class="number">#</th>
+              <th>Item description</th>
+              <th class="align-right">Qty</th>
+              <th class="align-right">Unit price</th>
+              <th class="align-right">Discount</th>
+              <th class="align-right">Tax</th>
+              <th class="align-right">Amount</th>
             </tr>
           </thead>
-          <tbody>
-            ${items.map((item, idx) => `
-              <tr>
-                <td>${idx + 1}</td>
-                <td>${item.productName}</td>
-                <td class="text-right">${toNumber(item.qty).toLocaleString('en-IN', { maximumFractionDigits: 2 })} ${item.unit || 'pcs'}</td>
-                <td class="text-right">${formatCurrency(item.price)}</td>
-                <td class="text-right">${formatCurrency(item.discount)}</td>
-                <td class="text-right">${formatCurrency(item.tax)}</td>
-                <td class="text-right">${formatCurrency(item.amount)}</td>
-              </tr>
-            `).join('')}
-          </tbody>
+          <tbody>${itemRows}</tbody>
         </table>
+        </div>
 
-        <div class="summary">
-          <div class="summary-row">
-            <label>Subtotal:</label>
-            <span class="value">${formatCurrency(subtotal)}</span>
+        <div class="totals">
+          <div class="payment">
+            <span class="section-label">PAYMENT</span>
+            <strong>${toNumber(balance) <= 0 ? 'Paid in full' : 'Payment pending'}</strong>
+            <span>Received: ${formatCurrency(received)}</span>
+            <span>Balance: ${formatCurrency(balance)}</span>
           </div>
-          <div class="summary-row">
-            <label>Total Tax (GST):</label>
-            <span class="value">${formatCurrency(totalTax)}</span>
-          </div>
-          ${mechanicCharge > 0 ? `
-            <div class="summary-row">
-              <label>Mechanic Charge:</label>
-              <span class="value">${formatCurrency(mechanicCharge)}</span>
+          <div class="summary">
+            <div><span>Items subtotal</span><strong>${formatCurrency(subtotal)}</strong></div>
+            <div><span>GST included in item amounts</span><strong>${formatCurrency(totalTax)}</strong></div>
+            ${chargeRows}
+            ${Math.abs(roundOff) >= 0.01 ? `<div><span>Rounding adjustment</span><strong>${formatCurrency(roundOff)}</strong></div>` : ''}
+            <div class="grand-total">
+              <span>${isPurchase ? 'Total purchase amount' : 'Total amount due'}</span>
+              <strong>${formatCurrency(total)}</strong>
             </div>
-          ` : ''}
-          ${labourCharge > 0 ? `
-            <div class="summary-row">
-              <label>Labour Charge:</label>
-              <span class="value">${formatCurrency(labourCharge)}</span>
-            </div>
-          ` : ''}
-          ${installationCharge > 0 ? `
-            <div class="summary-row">
-              <label>Installation Charge:</label>
-              <span class="value">${formatCurrency(installationCharge)}</span>
-            </div>
-          ` : ''}
-          ${serviceCharge > 0 ? `
-            <div class="summary-row">
-              <label>Service Charge:</label>
-              <span class="value">${formatCurrency(serviceCharge)}</span>
-            </div>
-          ` : ''}
-          ${otherCharges > 0 ? `
-            <div class="summary-row">
-              <label>Other Charges:</label>
-              <span class="value">${formatCurrency(otherCharges)}</span>
-            </div>
-          ` : ''}
-
-          ${customCharges.filter(charge => toNumber(charge.amount) > 0).map(charge => `
-            <div class="summary-row">
-              <label>${escapeHtml(charge.name)}:</label>
-              <span class="value">${formatCurrency(charge.amount)}</span>
-            </div>
-          `).join('')}
-
-          ${totalService > 0 ? `
-            <div class="summary-row">
-              <label>Labour / Service Charges:</label>
-              <span class="value">${formatCurrency(totalService)}</span>
-            </div>
-          ` : ''}
-
-          <div class="summary-row total">
-            <label>${isPurchase ? 'Total Purchase Amount:' : 'Total Amount Due:'}</label>
-            <span class="value">${formatCurrency(total)}</span>
           </div>
         </div>
 
+        ${payments.length > 0 ? `
+          <div class="payment-history">
+            <span class="section-label">PAYMENT HISTORY</span>
+            <table>
+              <thead><tr><th>Date</th><th>Method</th><th>Notes</th><th class="align-right">Amount</th></tr></thead>
+              <tbody>${paymentRows}</tbody>
+            </table>
+          </div>
+        ` : ''}
+
         <div class="footer">
-          <p>Thank you for your business!</p>
-          <p style="margin-top: 10px; font-size: 9px;">This is an electronically generated document</p>
+          <strong>Thank you for your business</strong>
+          <span>This is an electronically generated document.</span>
         </div>
       </div>
     </body>
