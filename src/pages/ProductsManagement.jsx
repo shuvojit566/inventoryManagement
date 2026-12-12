@@ -293,7 +293,7 @@ export default function ProductsManagement() {
         <div className="bg-white border rounded-lg p-4">
           <p className="text-xs text-gray-600 font-medium">Low Stock Items</p>
           <p className="text-2xl font-bold text-red-600 mt-1">
-            {store.getLowStockProducts(10).length}
+            {store.getLowStockProducts().length}
           </p>
         </div>
       </div>

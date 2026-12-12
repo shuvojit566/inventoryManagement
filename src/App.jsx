@@ -16,7 +16,6 @@ import Landing from './pages/Landing'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import ForgotPassword from './pages/ForgotPassword'
-import Profile from './pages/Profile'
 import AdminLogin from './pages/AdminLogin'
 import AdminDashboard from './pages/AdminDashboard'
 import AdminAnalytics from './pages/AdminAnalytics'
@@ -24,6 +23,7 @@ import AdminUsers from './pages/AdminUsers'
 import AdminUserDetails from './pages/AdminUserDetails'
 import AdminSettings from './pages/AdminSettings'
 import useStore from './store/useStore'
+import { AlertTriangle, X } from 'lucide-react'
 
 function App() {
   return (
@@ -193,15 +193,7 @@ function App() {
       />
       <Route
         path="/profile"
-        element={
-          <ProtectedRoute>
-            <MainLayout>
-              <RoleRestrictedRoute>
-                <Profile />
-              </RoleRestrictedRoute>
-            </MainLayout>
-          </ProtectedRoute>
-        }
+        element={<Navigate to="/settings?tab=profile" replace />}
       />
       <Route
         path="/manage-users"
@@ -285,13 +277,99 @@ function AdminGuestGuard({ children }) {
 function MainLayout({ children }) {
   const toastMessage = useStore(state => state.toastMessage)
   const clearToast = useStore(state => state.clearToast)
+  const setToast = useStore(state => state.setToast)
+  const products = useStore(state => state.products)
+  const settings = useStore(state => state.settings)
+  const currentUser = useStore(state => state.currentUser)
+  const getLowStockProducts = useStore(state => state.getLowStockProducts)
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+  const [lowStockAlerts, setLowStockAlerts] = useState([])
+  const ownerId = currentUser?.role === 'MANAGER'
+    ? currentUser.managedOwnerId || currentUser.createdBy || currentUser.id
+    : currentUser?.id
+  const intervalHours = Number(settings.lowStockReminderIntervalHours)
+  const reminderIntervalMs = (Number.isFinite(intervalHours) && intervalHours > 0 ? intervalHours : 24) * 60 * 60 * 1000
 
   useEffect(() => {
     if (!toastMessage) return
     const timer = window.setTimeout(() => clearToast(), 4000)
     return () => window.clearTimeout(timer)
   }, [toastMessage, clearToast])
+
+  useEffect(() => {
+    if (!ownerId) {
+      setLowStockAlerts([])
+      return undefined
+    }
+
+    const storageKey = `inventory-low-stock-reminders-${ownerId}`
+    let timer
+    let active = true
+
+    const checkReminders = () => {
+      if (!active) return
+
+      const now = Date.now()
+      const lowProducts = getLowStockProducts()
+      const lowProductIds = new Set(lowProducts.map(product => String(product.id)))
+      let previousReminders = {}
+      try {
+        const savedReminders = window.localStorage.getItem(storageKey)
+        previousReminders = savedReminders ? JSON.parse(savedReminders) : {}
+      } catch (error) {
+        console.error('Could not read low-stock reminder schedule.', error)
+      }
+      if (!previousReminders || typeof previousReminders !== 'object' || Array.isArray(previousReminders)) {
+        previousReminders = {}
+      }
+
+      const nextReminders = {}
+      const dueProducts = []
+      lowProducts.forEach(product => {
+        const id = String(product.id)
+        const lastReminder = Number(previousReminders[id])
+        if (!Number.isFinite(lastReminder) || now - lastReminder >= reminderIntervalMs) {
+          dueProducts.push(product)
+          nextReminders[id] = now
+        } else {
+          nextReminders[id] = lastReminder
+        }
+      })
+
+      const scheduleChanged = Object.keys(previousReminders).length !== Object.keys(nextReminders).length
+        || Object.keys(nextReminders).some(id => previousReminders[id] !== nextReminders[id])
+      if (scheduleChanged) {
+        try {
+          window.localStorage.setItem(storageKey, JSON.stringify(nextReminders))
+        } catch (error) {
+          console.error('Could not save low-stock reminder schedule.', error)
+          setToast('Low-stock reminder timing could not be saved in this browser.')
+        }
+      }
+
+      setLowStockAlerts(current => {
+        const currentAlerts = current.filter(product => lowProductIds.has(String(product.id)))
+        return [
+          ...currentAlerts.filter(product => !dueProducts.some(due => due.id === product.id)),
+          ...dueProducts,
+        ]
+      })
+
+      const nextReminderAt = Object.values(nextReminders).reduce((soonest, timestamp) => {
+        const nextTime = Number(timestamp) + reminderIntervalMs
+        return Math.min(soonest, nextTime)
+      }, Infinity)
+      if (Number.isFinite(nextReminderAt)) {
+        timer = window.setTimeout(checkReminders, Math.max(1000, nextReminderAt - Date.now()))
+      }
+    }
+
+    checkReminders()
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [ownerId, getLowStockProducts, products, settings, reminderIntervalMs, setToast])
 
   return (
     <div className="workspace-app h-screen flex overflow-hidden">
@@ -305,6 +383,32 @@ function MainLayout({ children }) {
           <span>{toastMessage}</span>
           <button type="button" onClick={clearToast} className="font-semibold">×</button>
         </div>
+      ) : null}
+      {lowStockAlerts.length > 0 ? (
+        <section
+          aria-live="polite"
+          aria-label="Low-stock notifications"
+          className="fixed right-4 top-20 z-50 w-[calc(100%-2rem)] max-w-sm rounded-xl border border-red-300 bg-white shadow-xl"
+        >
+          <div className="flex items-start gap-3 rounded-t-xl bg-red-50 px-4 py-3">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm font-semibold text-red-900">Low stock alert</h2>
+              <p className="mt-0.5 text-xs text-red-700">These products need restocking:</p>
+            </div>
+            <button type="button" onClick={() => setLowStockAlerts([])} className="rounded p-1 text-red-700 hover:bg-red-100" aria-label="Dismiss low-stock notifications">
+              <X size={16} />
+            </button>
+          </div>
+          <ul className="max-h-56 divide-y divide-red-100 overflow-y-auto px-4">
+            {lowStockAlerts.map(product => (
+              <li key={product.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <span className="truncate font-medium text-gray-800">{product.name}</span>
+                <span className="shrink-0 font-semibold text-red-700">{product.stock} left</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
     </div>
   )

@@ -3,8 +3,9 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import SettingsPanel from '../components/SettingsPanel'
 import DeleteAccountModal from '../components/DeleteAccountModal'
 import useStore from '../store/useStore'
+import Profile from './Profile'
 import { toNumber } from '../utils/math'
-import { Settings as SettingsIcon, Package, Users, IndianRupee, Trash2, Upload, X } from 'lucide-react'
+import { Settings as SettingsIcon, Package, Users, Store, IndianRupee, Trash2, Upload, X } from 'lucide-react'
 
 const MAX_LOGO_FILE_SIZE = 5 * 1024 * 1024
 const MAX_LOGO_DATA_SIZE = 64 * 1024
@@ -73,7 +74,7 @@ export default function Settings() {
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedTab = searchParams.get('tab')
-  const [activeTab, setActiveTab] = useState(() => requestedTab === 'account' ? 'account' : 'general')
+  const [activeTab, setActiveTab] = useState(() => ['account', 'profile'].includes(requestedTab) ? requestedTab : 'general')
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
   const [managerForm, setManagerForm] = useState({ fullName: '', email: '', temporaryPassword: '' })
   const [managerFeedback, setManagerFeedback] = useState({ type: '', message: '' })
@@ -104,8 +105,8 @@ export default function Settings() {
   const handleTabChange = tab => {
     setActiveTab(tab)
     const nextParams = new URLSearchParams(searchParams)
-    if (tab === 'account') {
-      nextParams.set('tab', 'account')
+    if (tab === 'account' || tab === 'profile') {
+      nextParams.set('tab', tab)
     } else {
       nextParams.delete('tab')
     }
@@ -213,8 +214,8 @@ export default function Settings() {
   }, [isOwner, store.currentUser?.id])
 
   useEffect(() => {
-    if (requestedTab === 'account') {
-      setActiveTab('account')
+    if (requestedTab === 'account' || requestedTab === 'profile') {
+      setActiveTab(requestedTab)
     }
   }, [requestedTab])
 
@@ -262,6 +263,17 @@ export default function Settings() {
         >
           <Users className="w-4 h-4 inline mr-2" />
           Account
+        </button>
+        <button
+          onClick={() => handleTabChange('profile')}
+          className={`px-4 py-3 font-medium text-sm border-b-2 transition whitespace-nowrap ${
+            activeTab === 'profile'
+              ? 'border-sky-600 text-sky-600'
+              : 'border-transparent text-gray-600 hover:text-gray-900'
+          }`}
+        >
+          <Store className="w-4 h-4 inline mr-2" />
+          Business Profile
         </button>
       </div>
 
@@ -562,8 +574,10 @@ export default function Settings() {
         </div>
       )}
 
+      {activeTab === 'profile' && <Profile />}
+
       {/* Help Section */}
-      {activeTab !== 'account' && (
+      {activeTab !== 'account' && activeTab !== 'profile' && (
         <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
           <h3 className="text-sm font-semibold text-amber-900 mb-2">💡 Help & Tips</h3>
           <ul className="text-xs text-amber-800 space-y-1">

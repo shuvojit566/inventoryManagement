@@ -83,6 +83,20 @@ const DEFAULT_SETTINGS = {
   passcodeLock: false,
   auditTrail: true,
   printTheme: 'GST Theme 1',
+  lowStockDefaultThreshold: 10,
+  lowStockThresholds: {},
+  lowStockReminderIntervalHours: 24,
+}
+
+const normalizeSettings = settings => {
+  const normalized = {
+    ...DEFAULT_SETTINGS,
+    ...(settings && typeof settings === 'object' && !Array.isArray(settings) ? settings : {}),
+  }
+  if (!normalized.lowStockThresholds || typeof normalized.lowStockThresholds !== 'object' || Array.isArray(normalized.lowStockThresholds)) {
+    normalized.lowStockThresholds = {}
+  }
+  return normalized
 }
 
 const syncSessionSnapshot = (user) => {
@@ -317,7 +331,7 @@ const useStore = create((set, get) => ({
         sales: sales.map(normalizeSale),
         purchases: purchases.map(normalizePurchase),
         expenses: expenses.map(normalizeExpense),
-        settings: Array.isArray(settings) && settings[0] ? settings[0] : settings,
+        settings: normalizeSettings(Array.isArray(settings) && settings[0] ? settings[0] : settings),
         activeBusinessId: businesses?.[0]?.id || null,
         loading: false,
       })
@@ -608,7 +622,7 @@ const useStore = create((set, get) => ({
 
   updateSettings: async (settings) => {
     try {
-      const updated = await api.saveSettings(settings).catch(() => settings)
+      const updated = normalizeSettings(await api.saveSettings(settings))
       set({ settings: updated })
       return updated
     } catch (err) {
@@ -648,8 +662,17 @@ const useStore = create((set, get) => ({
     }, 0)
   },
 
-  getLowStockProducts: (threshold = 10) => {
-    return get().products.filter(p => toNumber(p.stock) <= threshold)
+  getLowStockProducts: () => {
+    const { products, settings } = get()
+    const defaultThreshold = Math.max(0, toNumber(settings.lowStockDefaultThreshold))
+    const thresholds = settings.lowStockThresholds || {}
+    return products.filter(product => {
+      const customThreshold = thresholds[String(product.id)]
+      const threshold = customThreshold === undefined || customThreshold === ''
+        ? defaultThreshold
+        : Math.max(0, toNumber(customThreshold))
+      return toNumber(product.stock) <= threshold
+    })
   },
 
   // Admin-related methods

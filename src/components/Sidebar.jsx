@@ -12,8 +12,7 @@ const sections = [
   { title: 'Sales history', icon: History, to: '/sales' },
   { title: 'Purchase history', icon: History, to: '/purchases' },
   { title: 'Reports', icon: BarChart2, to: '/reports' },
-  { title: 'Business profile', icon: Users, to: '/profile', ownerOnly: true },
-  { title: 'Business settings', icon: SettingsIcon, to: '/settings', ownerOnly: true },
+  { title: 'Settings', icon: SettingsIcon, to: '/settings', ownerOnly: true },
 ]
 
 export default function Sidebar({ isOpen, onClose }) {

@@ -35,10 +35,10 @@ export default function Dashboard() {
       salesToday: store.getTotalTodaysSales(),
       purchasesToday: store.getTotalTodaysPurchases(),
       receivables: store.getTotalReceivables(),
-      lowStockCount: store.getLowStockProducts(10).length,
+      lowStockCount: store.getLowStockProducts().length,
       totalRevenue: store.getTotalRevenue(),
     })
-  }, [store.sales, store.purchases, store.customers, store.products])
+  }, [store.sales, store.purchases, store.customers, store.products, store.settings])
 
   const todaysSales = store.getSalesToday()
   const todaysPurchases = store.getPurchasesToday()
@@ -83,7 +83,7 @@ export default function Dashboard() {
     {
       label: 'Low stock',
       value: stats.lowStockCount,
-      caption: 'Items at or below 10 units',
+      caption: 'Items at or below their reorder quantity',
       icon: Package,
       tone: stats.lowStockCount > 0 ? 'rose' : 'green',
       to: '/items',
@@ -132,7 +132,7 @@ export default function Dashboard() {
           <span className="dashboard-alert-icon"><AlertCircle size={19} /></span>
           <span>
             <strong>Low stock needs attention</strong>
-            <small>{stats.lowStockCount} product{stats.lowStockCount === 1 ? '' : 's'} at or below 10 units. Review inventory to plan a reorder.</small>
+            <small>{stats.lowStockCount} product{stats.lowStockCount === 1 ? '' : 's'} need{stats.lowStockCount === 1 ? 's' : ''} restocking. Review inventory to plan a reorder.</small>
           </span>
           <ArrowRight size={17} />
         </Link>

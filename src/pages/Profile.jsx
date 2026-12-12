@@ -130,8 +130,8 @@ export default function Profile() {
       <div className="rounded-3xl bg-white p-8 shadow-sm">
         <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold text-slate-900">Profile & business settings</h1>
-            <p className="text-sm text-slate-600">Update account information, business details, and invoice defaults.</p>
+            <h1 className="text-2xl font-semibold text-slate-900">Business Profile</h1>
+            <p className="text-sm text-slate-600">Update your business details, payment information, and invoice defaults.</p>
           </div>
         </div>
 

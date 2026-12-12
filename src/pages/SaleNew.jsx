@@ -811,12 +811,12 @@ export default function SaleNew() {
         </div>
       </div>
 
-      {store.getLowStockProducts(10).length > 0 && (
-        <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
-          <p className="text-sm font-semibold text-amber-900">Low Stock Items</p>
-          <div className="text-xs text-amber-800 mt-1 grid grid-cols-2 gap-2">
-            {store.getLowStockProducts(10).map(p => (
-              <div key={p.id}>{p.name}: {p.stock} units</div>
+      {store.getLowStockProducts().length > 0 && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <p className="text-sm font-semibold text-red-900">Low Stock Items</p>
+          <div className="text-xs text-red-800 mt-1 grid grid-cols-2 gap-2">
+            {store.getLowStockProducts().map(p => (
+              <div key={p.id}>{p.name}: {p.stock} left</div>
             ))}
           </div>
         </div>

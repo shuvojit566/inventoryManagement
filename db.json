@@ -1615,7 +1615,17 @@
       "paymentMode": "cash",
       "taxMode": "inclusive",
       "id": 1797050073258,
-      "userId": "u1785069513601"
+      "userId": "u1785069513601",
+      "payments": [
+        {
+          "id": "pay1797057455176",
+          "date": "2026-12-12",
+          "amount": 300,
+          "method": "cash",
+          "notes": ""
+        }
+      ],
+      "status": "Paid"
     },
     {
       "date": "2026-12-12T00:00:00.000Z",
