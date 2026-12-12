@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react'
 import useStore from '../store/useStore'
 import { toNumber } from '../utils/math'
 import { sanitizePhoneInput, isValidPhoneNumber } from '../utils/phone'
-import { Trash2, Edit, Plus, AlertCircle } from 'lucide-react'
+import { Trash2, Edit, Plus, AlertCircle, Search } from 'lucide-react'
 import DeleteConfirmModal from '../components/DeleteConfirmModal'
 
 export default function CustomersManagement() {
@@ -10,6 +10,7 @@ export default function CustomersManagement() {
   const [isAdding, setIsAdding] = useState(false)
   const [editId, setEditId] = useState(null)
   const [partyType, setPartyType] = useState('all') // 'all', 'selling', 'purchased'
+  const [partySearch, setPartySearch] = useState('')
   const [form, setForm] = useState({ name: '', phone: '', balance: 0, type: 'selling' })
   const [formErrors, setFormErrors] = useState({})
   const [message, setMessage] = useState(null)
@@ -25,9 +26,14 @@ export default function CustomersManagement() {
 
   // Filter customers based on party type
   const filteredCustomers = useMemo(() => {
-    if (partyType === 'all') return store.customers
-    return store.customers.filter(c => (c.type || 'selling') === partyType)
-  }, [store.customers, partyType])
+    const query = partySearch.trim().toLowerCase()
+    return store.customers.filter(customer => {
+      if (partyType !== 'all' && (customer.type || 'selling') !== partyType) return false
+      if (!query) return true
+      return [customer.name, customer.phone, customer.email]
+        .some(value => String(value || '').toLowerCase().includes(query))
+    })
+  }, [store.customers, partyType, partySearch])
 
   const handleSubmit = async () => {
     const errors = {}
@@ -239,8 +245,19 @@ export default function CustomersManagement() {
 
       {/* Parties Table */}
       <div className="bg-white border rounded-lg overflow-hidden">
-        <div className="px-4 py-3 border-b bg-gray-50 flex items-center justify-between">
-          <div>
+        <div className="px-4 py-3 border-b bg-gray-50 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <label className="relative w-full sm:max-w-xs">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <input
+              type="search"
+              value={partySearch}
+              onChange={event => setPartySearch(event.target.value)}
+              placeholder="Search parties..."
+              aria-label="Search parties by name, phone, or email"
+              className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-3 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+            />
+          </label>
+          <div className="sm:ml-auto">
             <h3 className="font-semibold text-gray-900">
               {partyType === 'all' && 'All Parties'}
               {partyType === 'selling' && 'Selling Parties (Customers)'}

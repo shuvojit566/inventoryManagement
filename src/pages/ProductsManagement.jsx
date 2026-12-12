@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import useStore from '../store/useStore'
 import { toNumber } from '../utils/math'
-import { Trash2, Edit, Plus, AlertCircle } from 'lucide-react'
+import { Trash2, Edit, Plus, AlertCircle, Search } from 'lucide-react'
 import DeleteConfirmModal from '../components/DeleteConfirmModal'
 
 export default function ProductsManagement() {
@@ -9,9 +9,15 @@ export default function ProductsManagement() {
   const [isAdding, setIsAdding] = useState(false)
   const [editId, setEditId] = useState(null)
   const [form, setForm] = useState({ name: '', hsn: '', purchasePrice: '', sellingPrice: '', stock: '' })
+  const [productSearch, setProductSearch] = useState('')
   const [message, setMessage] = useState(null)
   const [productToDelete, setProductToDelete] = useState(null)
   const [deletingProduct, setDeletingProduct] = useState(false)
+  const filteredProducts = store.products.filter(product => {
+    const query = productSearch.trim().toLowerCase()
+    return !query || [product.name, product.hsn, product.code]
+      .some(value => String(value || '').toLowerCase().includes(query))
+  })
 
   const resetForm = () => {
     setForm({ name: '', hsn: '', purchasePrice: '', sellingPrice: '', stock: '' })
@@ -87,7 +93,20 @@ export default function ProductsManagement() {
     <div className="space-y-4">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-bold text-gray-900">Products & Inventory</h2>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
+          <h2 className="text-lg font-bold text-gray-900">Products & Inventory</h2>
+          <label className="relative w-full sm:max-w-xs">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <input
+              type="search"
+              value={productSearch}
+              onChange={event => setProductSearch(event.target.value)}
+              placeholder="Search products..."
+              aria-label="Search products by name or HSN"
+              className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-3 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+            />
+          </label>
+        </div>
         <button
           onClick={() => setIsAdding(!isAdding)}
           className="flex items-center gap-2 px-4 py-2 bg-sky-600 text-white rounded hover:bg-sky-700"
@@ -208,14 +227,16 @@ export default function ProductsManagement() {
             </tr>
           </thead>
           <tbody>
-            {store.products.length === 0 ? (
+            {filteredProducts.length === 0 ? (
               <tr>
                 <td colSpan="7" className="px-4 py-8 text-center text-gray-500">
-                  No products yet. Add one to get started.
+                  {store.products.length === 0
+                    ? 'No products yet. Add one to get started.'
+                    : 'No products match your search.'}
                 </td>
               </tr>
             ) : (
-              store.products.map(product => (
+              filteredProducts.map(product => (
                 <tr key={product.id} className="border-b hover:bg-gray-50">
                   <td className="px-4 py-3 font-medium text-gray-900">{product.name}</td>
                   <td className="px-4 py-3 text-gray-600">{product.hsn}</td>

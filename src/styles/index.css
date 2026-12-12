@@ -938,8 +938,21 @@ html { min-width: 320px; }
 }
 .workspace-topbar-secondary:active { transform: translateY(0); box-shadow: none; }
 .workspace-topbar-secondary:focus-visible { outline: 3px solid rgba(72, 143, 245, 0.4); outline-offset: 2px; }
-.workspace-search { min-height: 39px; border-color: #e4eaf2; border-radius: 10px; background: #f8fafd; }
-.workspace-search:focus-within { border-color: #87b2f3; box-shadow: 0 0 0 3px rgba(40, 120, 240, 0.1); }
+@property --workspace-search-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+.workspace-search { position: relative; isolation: isolate; min-height: 39px; border-color: transparent; border-radius: 10px; background: #f8fafd; transition: background 180ms ease, box-shadow 180ms ease; }
+.workspace-search::before { position: absolute; z-index: 0; inset: -1px; padding: 1.5px; border-radius: inherit; background: conic-gradient(from var(--workspace-search-angle), transparent 0deg 270deg, rgba(15, 118, 110, 0.2) 300deg, #0f766e 335deg, #34d399 350deg, transparent 360deg); content: ''; opacity: 0.72; pointer-events: none; -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: workspace-search-border-spin 3.2s linear infinite; }
+.workspace-search::after { position: absolute; z-index: 0; inset: -1px; padding: 1.5px; border-radius: inherit; background: conic-gradient(from var(--workspace-search-angle), transparent 0deg 270deg, rgba(45, 212, 191, 0.16) 300deg, #2dd4bf 335deg, #99f6e4 350deg, transparent 360deg); content: ''; opacity: 0.58; pointer-events: none; -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: workspace-search-border-spin 4.1s linear infinite reverse; }
+.workspace-search > * { position: relative; z-index: 1; }
+.workspace-search:focus-within { background: #fff; box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1); }
+.workspace-search:focus-within::before, .workspace-search:focus-within::after { opacity: 1; }
+@keyframes workspace-search-border-spin { to { --workspace-search-angle: 360deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .workspace-search::before, .workspace-search::after { animation: none; }
+}
 .workspace-search-input { color: #34445a; font-size: 11px; }
 .workspace-search-results { border-color: #e5ebf3; border-radius: 12px; box-shadow: 0 18px 42px rgba(23, 43, 71, 0.16); }
 .workspace-topbar .rounded-lg.bg-gray-50 { color: #66768a; background: #f4f7fb; }

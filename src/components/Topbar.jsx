@@ -176,7 +176,7 @@ export default function Topbar({ onOpenMenu }) {
       </div>
 
       <div className="relative min-w-0 flex-1 lg:mx-0 lg:w-auto lg:max-w-2xl">
-        <div className="workspace-search flex items-center gap-2 px-3 py-2 border rounded-lg bg-gray-50 focus-within:bg-white focus-within:ring-2 focus-within:ring-sky-500">
+        <div className="workspace-search flex items-center gap-2 px-3 py-2 border rounded-lg bg-gray-50">
           <Search className="w-4 h-4 text-gray-500 flex-shrink-0" />
           <input
             type="search"
