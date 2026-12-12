@@ -1,5 +1,7 @@
 import React from 'react'
+import { QRCodeSVG } from 'qrcode.react'
 import { toNumber } from '../utils/math'
+import { createUpiPaymentUrl } from '../utils/upi'
 
 function formatCurrency(value) {
   return `Rs. ${toNumber(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -42,6 +44,7 @@ export default function BillTemplate({ sale, customer, items, business }) {
       ? toNumber(sale.received)
       : sale.paymentMode === 'cash' ? toNumber(sale.total) : 0
   const balance = Math.max(0, toNumber(sale.total) - received)
+  const upiPaymentUrl = createUpiPaymentUrl(sale, business)
 
   return (
     <article className="bill-template w-full max-w-3xl mx-auto">
@@ -154,6 +157,20 @@ export default function BillTemplate({ sale, customer, items, business }) {
               ))}
             </tbody>
           </table>
+        </section>
+      )}
+
+      {upiPaymentUrl && (
+        <section className="bill-payment-qr">
+          <div className="bill-payment-qr-code">
+            <QRCodeSVG value={upiPaymentUrl} size={144} level="M" includeMargin title="UPI payment QR code" />
+          </div>
+          <div className="bill-payment-qr-info">
+            <span className="bill-section-label">SCAN TO PAY</span>
+            <strong>{formatCurrency(balance)}</strong>
+            <span>UPI ID: {business.upiId}</span>
+            <span>Payee: {business.upiPayeeName || business.name || 'Business'}</span>
+          </div>
         </section>
       )}
 

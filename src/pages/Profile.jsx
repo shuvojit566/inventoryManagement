@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import useStore from '../store/useStore'
+import { isValidUpiId } from '../utils/upi'
 
 export default function Profile() {
   const store = useStore()
@@ -12,6 +13,8 @@ export default function Profile() {
     businessAddress: '',
     businessType: '',
     logoUrl: '',
+    upiId: '',
+    upiPayeeName: '',
     invoicePrefix: '',
     currency: '',
     taxSettings: '',
@@ -36,6 +39,8 @@ export default function Profile() {
         businessAddress,
         businessType,
         logoUrl,
+        upiId,
+        upiPayeeName,
         invoicePrefix,
         currency,
         taxSettings,
@@ -49,12 +54,14 @@ export default function Profile() {
         businessAddress: businessAddress || '',
         businessType: businessType || '',
         logoUrl: logoUrl || '',
+        upiId: store.businesses?.[0]?.upiId || upiId || '',
+        upiPayeeName: store.businesses?.[0]?.upiPayeeName || upiPayeeName || '',
         invoicePrefix: invoicePrefix || 'INV',
         currency: currency || 'INR',
         taxSettings: taxSettings || 'GST',
       })
     }
-  }, [store.currentUser])
+  }, [store.currentUser, store.businesses])
 
   const handleChange = event => {
     const { name, value } = event.target
@@ -65,10 +72,20 @@ export default function Profile() {
   const handleSave = async event => {
     event.preventDefault()
     setMessage(null)
+    const upiId = profile.upiId.trim()
+    const upiPayeeName = profile.upiPayeeName.trim()
+    if (upiId && !isValidUpiId(upiId)) {
+      setMessage({ type: 'error', text: 'Enter a valid UPI ID, such as name@bank.' })
+      return
+    }
+
     setSaving(true)
     try {
-      const updated = await store.updateProfile(profile)
-      setProfile(prev => ({ ...prev, ...updated }))
+      const updated = await store.updateProfile({ ...profile, upiId, upiPayeeName })
+      if (store.businesses?.[0]?.id) {
+        await store.updateBusiness({ upiId, upiPayeeName })
+      }
+      setProfile(prev => ({ ...prev, ...updated, upiId, upiPayeeName }))
       setChanged(false)
       setMessage({ type: 'success', text: 'Profile updated successfully.' })
       setTimeout(() => setMessage(null), 3000)
@@ -189,6 +206,30 @@ export default function Profile() {
               onChange={handleChange}
               className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
             />
+          </div>
+          <div className="space-y-4">
+            <label className="block text-sm font-medium text-slate-700">UPI ID for bill payments</label>
+            <input
+              name="upiId"
+              value={profile.upiId}
+              onChange={handleChange}
+              placeholder="yourname@bank"
+              autoComplete="off"
+              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
+            />
+            <p className="text-xs text-slate-500">A payment QR is shown on unpaid sales bills when this is set.</p>
+          </div>
+          <div className="space-y-4">
+            <label className="block text-sm font-medium text-slate-700">UPI payee name</label>
+            <input
+              name="upiPayeeName"
+              value={profile.upiPayeeName}
+              onChange={handleChange}
+              placeholder={profile.businessName || 'Business name'}
+              maxLength={100}
+              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
+            />
+            <p className="text-xs text-slate-500">Leave blank to use the business name as the payment recipient.</p>
           </div>
           <div className="space-y-4">
             <label className="block text-sm font-medium text-slate-700">Invoice Prefix</label>

@@ -166,6 +166,14 @@ export async function addBusiness(business) {
   })
 }
 
+export async function updateBusiness(id, updates) {
+  return request(`/businesses/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(updates),
+  })
+}
+
 export async function fetchProducts(userId) {
   return request(`/products${buildQuery({ userId })}`)
 }

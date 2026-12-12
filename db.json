@@ -4,7 +4,9 @@
       "id": "b1785069513603",
       "userId": "u1785069513601",
       "name": "BTRAP",
-      "gstin": ""
+      "gstin": "",
+      "upiId": "bshuvojit566-3@okicici",
+      "upiPayeeName": "Shuvojit Biswas"
     },
     {
       "id": "b1785266417714",
@@ -28,7 +30,7 @@
       "userId": "u1785069513601"
     },
     {
-      "stock": 35,
+      "stock": 33,
       "unit": "pcs",
       "gst": 0,
       "name": "Controller",
@@ -1614,6 +1616,48 @@
       "taxMode": "inclusive",
       "id": 1797050073258,
       "userId": "u1785069513601"
+    },
+    {
+      "date": "2026-12-12T00:00:00.000Z",
+      "billingTime": "2026-12-12T06:29:11.023Z",
+      "customerId": "c1785073645519",
+      "phone": "8695847826",
+      "billingAddress": "VILL- JAVA, P.O- MAHATPUR, P.S- KOTWALI, DIST- NADIA, PIN- 741164",
+      "stateOfSupply": "West Bengal",
+      "mechanicCharge": 0,
+      "labourCharge": 0,
+      "installationCharge": 0,
+      "serviceCharge": 0,
+      "otherCharges": 0,
+      "customCharges": [],
+      "received": 0,
+      "balance": 7000,
+      "items": [
+        {
+          "productId": "p1785072846143",
+          "qty": 2,
+          "unit": "pcs",
+          "price": 3500,
+          "discount": 0,
+          "tax": 0,
+          "amount": 7000
+        }
+      ],
+      "total": 7000,
+      "paymentMode": "cash",
+      "taxMode": "exclusive",
+      "id": 1797056951023,
+      "userId": "u1785069513601",
+      "payments": [
+        {
+          "id": "pay1797057090995",
+          "date": "2026-12-12",
+          "amount": 7000,
+          "method": "cash",
+          "notes": ""
+        }
+      ],
+      "status": "Paid"
     }
   ],
   "purchases": [
@@ -1827,7 +1871,9 @@
       "status": "active",
       "updatedAt": "2026-07-28T04:28:41.395Z",
       "role": "OWNER",
-      "userId": "u1785069513601"
+      "userId": "u1785069513601",
+      "upiId": "bshuvojit566-3@okicici",
+      "upiPayeeName": "Shuvojit Biswas"
     },
     {
       "id": "u1785266417706",

@@ -1,6 +1,10 @@
 import { toNumber } from './math'
 import html2pdf from 'html2pdf.js'
 import html2canvas from 'html2canvas'
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { QRCodeSVG } from 'qrcode.react'
+import { createUpiPaymentUrl } from './upi'
 
 function getDocumentNumber(id, isPurchase) {
   const prefix = isPurchase ? 'PUR-' : 'INV-'
@@ -59,6 +63,8 @@ export function getBusinessDetails(storeData = {}) {
     address: storedBusiness.address || currentUser.businessAddress,
     phone: storedBusiness.phone || currentUser.phone,
     gst: storedBusiness.gst || currentUser.gstNumber,
+    upiId: storedBusiness.upiId || currentUser.upiId || '',
+    upiPayeeName: storedBusiness.upiPayeeName || currentUser.upiPayeeName || '',
     logoUrl: getBusinessLogoUrl(storedBusiness, currentUser),
   }
 }
@@ -161,6 +167,15 @@ export function generateBillHTML(formattedBill) {
   } = formattedBill
   const isPurchase = transactionType === 'purchase'
   const documentNumber = getDocumentNumber(id, isPurchase)
+  const upiPaymentUrl = createUpiPaymentUrl(formattedBill, business)
+  const upiQrMarkup = upiPaymentUrl
+    ? renderToStaticMarkup(React.createElement(QRCodeSVG, {
+      value: upiPaymentUrl,
+      size: 144,
+      level: 'M',
+      includeMargin: true,
+    }))
+    : ''
 
   const formatCurrency = val => `Rs. ${toNumber(val).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   const formatDate = dateStr => dateStr ? new Date(dateStr).toLocaleDateString('en-GB') : '-'
@@ -261,6 +276,11 @@ export function generateBillHTML(formattedBill) {
         .payment-history table { width: 100%; border-collapse: collapse; font-size: 10px; }
         .payment-history th { padding: 8px; color: #526a79; background: #edf5f2; font-size: 9px; text-align: left; }
         .payment-history td { padding: 8px; border-bottom: 1px solid #e9f0ee; color: #53687a; }
+        .payment-qr { display: flex; align-items: center; justify-content: flex-end; gap: 16px; margin-top: 22px; padding: 16px; border: 1px solid #dcece7; border-radius: 11px; background: #f5faf8; }
+        .payment-qr-code { padding: 7px; border-radius: 8px; background: #fff; }
+        .payment-qr-info { display: grid; gap: 5px; color: #617789; font-size: 10px; }
+        .payment-qr-info strong { color: #0b5f59; font-size: 13px; }
+        .payment-qr-info span { overflow-wrap: anywhere; }
         .footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 25px; padding-top: 15px; border-top: 1px solid #e4efec; color: #7d8f9e; font-size: 9px; }
         .footer strong { color: #0f766e; font-size: 10px; }
         @media (max-width: 600px) {
@@ -269,6 +289,7 @@ export function generateBillHTML(formattedBill) {
           .header { flex-direction: column; }
           .invoice-info { width: 100%; justify-items: start; text-align: left; }
           .parties, .totals { grid-template-columns: 1fr; gap: 10px; }
+          .payment-qr { justify-content: flex-start; }
           .items { min-width: 650px; }
           .items-wrap { overflow-x: auto; }
           .footer { flex-direction: column; }
@@ -277,7 +298,7 @@ export function generateBillHTML(formattedBill) {
         @media print {
           body { padding: 0; background: #fff; }
           .container { max-width: none; padding: 0; border: 0; border-top: 4px solid #0f766e; border-radius: 0; box-shadow: none; }
-          .header, .parties, .totals { break-inside: avoid; }
+          .header, .parties, .totals, .payment-qr { break-inside: avoid; }
           .items thead { display: table-header-group; }
           .items tr { break-inside: avoid; }
         }
@@ -365,6 +386,18 @@ export function generateBillHTML(formattedBill) {
               <thead><tr><th>Date</th><th>Method</th><th>Notes</th><th class="align-right">Amount</th></tr></thead>
               <tbody>${paymentRows}</tbody>
             </table>
+          </div>
+        ` : ''}
+
+        ${upiPaymentUrl ? `
+          <div class="payment-qr">
+            <div class="payment-qr-code">${upiQrMarkup}</div>
+            <div class="payment-qr-info">
+              <span class="section-label">SCAN TO PAY</span>
+              <strong>${formatCurrency(balance)}</strong>
+              <span>UPI ID: ${escapeHtml(business.upiId)}</span>
+              <span>Payee: ${escapeHtml(business.upiPayeeName || business.name || 'Business')}</span>
+            </div>
           </div>
         ` : ''}
 

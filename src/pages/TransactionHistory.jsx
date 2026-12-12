@@ -24,6 +24,20 @@ function formatTime(value) {
     : date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 }
 
+function getRecordSortTimestamp(record) {
+  const billingTime = Date.parse(record.billingTime || '')
+  if (Number.isFinite(billingTime)) return billingTime
+
+  const idTimestamp = Number(record.id)
+  if (Number.isFinite(idTimestamp) && idTimestamp > 1e12) return idTimestamp
+
+  const createdAt = Date.parse(record.createdAt || '')
+  if (Number.isFinite(createdAt)) return createdAt
+
+  const date = Date.parse(record.date || '')
+  return Number.isFinite(date) ? date : 0
+}
+
 function downloadCsv(headers, rows, filename) {
   const csvContent = [headers, ...rows].map(row => row.map(value => `"${String(value ?? '').replace(/"/g, '""')}"`).join(',')).join('\n')
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
@@ -123,6 +137,7 @@ export default function TransactionHistory({ type }) {
         total,
         received,
         balance,
+        sortTimestamp: getRecordSortTimestamp(record),
         state,
         note,
       }
@@ -165,12 +180,16 @@ export default function TransactionHistory({ type }) {
     rows.sort((a, b) => {
       const aValue = a[sortField]
       const bValue = b[sortField]
-      if (aValue === bValue) return 0
+      if (aValue === bValue && sortField !== 'date') return 0
       let compare = 0
-      if (typeof aValue === 'number' && typeof bValue === 'number') {
+      if (sortField === 'date') {
+        compare = (Date.parse(aValue || '') || 0) - (Date.parse(bValue || '') || 0)
+        if (compare === 0) compare = a.sortTimestamp - b.sortTimestamp
+        if (compare === 0) {
+          compare = String(a.id || '').localeCompare(String(b.id || ''), undefined, { numeric: true })
+        }
+      } else if (typeof aValue === 'number' && typeof bValue === 'number') {
         compare = aValue - bValue
-      } else if (sortField === 'date') {
-        compare = new Date(aValue) - new Date(bValue)
       } else {
         compare = String(aValue || '').localeCompare(String(bValue || ''), undefined, { numeric: true })
       }

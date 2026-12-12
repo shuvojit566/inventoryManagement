@@ -225,6 +225,26 @@ const useStore = create((set, get) => ({
     }
   },
 
+  updateBusiness: async (updates) => {
+    try {
+      const business = get().businesses[0]
+      if (!business?.id) {
+        throw new Error('Business details are unavailable.')
+      }
+
+      const updatedBusiness = await api.updateBusiness(business.id, updates)
+      set(state => ({
+        businesses: state.businesses.map(entry => (
+          entry.id === updatedBusiness.id ? { ...entry, ...updatedBusiness } : entry
+        )),
+      }))
+      return updatedBusiness
+    } catch (err) {
+      set({ error: err.message })
+      throw err
+    }
+  },
+
   changePassword: async ({ currentPassword, newPassword, confirmPassword }) => {
     try {
       const currentUser = get().currentUser

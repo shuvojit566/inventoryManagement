@@ -698,6 +698,34 @@ server.use((req, res, next) => {
   next()
 })
 
+server.patch('/businesses/:id', (req, res) => {
+  if (req.user?.role !== 'OWNER') {
+    return res.status(403).json({ error: 'Only business owners can update payment details.' })
+  }
+
+  const business = router.db.get('businesses').find({ id: req.params.id }).value()
+  if (!business || business.userId !== req.user.id) {
+    return res.status(404).json({ error: 'Business not found.' })
+  }
+
+  const upiId = String(req.body?.upiId || '').trim()
+  const upiPayeeName = String(req.body?.upiPayeeName || '').trim()
+  if (upiId && !/^[a-zA-Z0-9._-]{2,256}@[a-zA-Z0-9.-]{2,64}$/.test(upiId)) {
+    return res.status(400).json({ error: 'Enter a valid UPI ID, such as name@bank.' })
+  }
+  if (upiPayeeName.length > 100) {
+    return res.status(400).json({ error: 'UPI payee name must be 100 characters or fewer.' })
+  }
+
+  router.db
+    .get('businesses')
+    .find({ id: business.id })
+    .assign({ upiId, upiPayeeName })
+    .write()
+
+  return res.json(router.db.get('businesses').find({ id: business.id }).value())
+})
+
 function isFiniteAmount(value) {
   return (
     (typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')) &&
