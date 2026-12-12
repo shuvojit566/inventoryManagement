@@ -43,7 +43,7 @@
       "userId": "u1785069513601"
     },
     {
-      "stock": 83,
+      "stock": 84,
       "unit": "pcs",
       "gst": 0,
       "name": "Fog Light 48v",
@@ -1592,7 +1592,7 @@
           "amount": 300
         }
       ],
-      "total": 300,
+      "total": 150,
       "paymentMode": "cash",
       "taxMode": "inclusive",
       "id": 1797050073258,
@@ -1606,7 +1606,35 @@
           "notes": ""
         }
       ],
-      "status": "Paid"
+      "status": "Paid",
+      "returns": [
+        {
+          "id": "return-1797085111450",
+          "date": "2026-12-12T14:18:31.450Z",
+          "reason": "product damaged",
+          "total": 150,
+          "items": [
+            {
+              "itemIndex": 0,
+              "productId": "p1785072879876",
+              "productName": "Fog Light 48v",
+              "qty": 1,
+              "unit": "pcs",
+              "price": 150,
+              "amount": 150
+            }
+          ]
+        }
+      ],
+      "originalTotal": 300,
+      "editHistory": [
+        {
+          "date": "2026-12-12T14:19:34.141Z",
+          "previousTotal": 150,
+          "updatedTotal": 150
+        }
+      ],
+      "lastEditedAt": "2026-12-12T14:19:34.141Z"
     },
     {
       "date": "2026-12-12T00:00:00.000Z",
@@ -1970,7 +1998,16 @@
       "printTheme": "GST Theme 1"
     }
   ],
-  "visitorFeedback": [],
+  "visitorFeedback": [
+    {
+      "id": "vf17970854013776898dc35",
+      "name": "Shuvojit Biswas",
+      "email": "biswasshuvojit18@gmail.com",
+      "rating": null,
+      "message": "best inventory management system",
+      "createdAt": "2026-12-12T14:23:21.378Z"
+    }
+  ],
   "users": [
     {
       "id": "u_admin_001",
@@ -2012,7 +2049,7 @@
       "userId": "u1785069513601",
       "upiId": "bshuvojit566-3@okicici",
       "upiPayeeName": "Shuvojit Biswas",
-      "lastSeenAt": "2026-12-12T14:08:39.997Z"
+      "lastSeenAt": "2026-12-12T14:23:47.182Z"
     },
     {
       "id": "u1785266417706",

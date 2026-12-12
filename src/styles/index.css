@@ -1007,6 +1007,10 @@ html { min-width: 320px; }
 .dashboard-welcome-copy { margin: 7px 0 0; color: #8290a1; font-size: 12px; }
 .dashboard-header-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 .dashboard-date-filter { display: inline-flex; align-items: center; gap: 6px; }
+.dashboard-date-arrow { display: inline-flex; width: 32px; min-height: 37px; align-items: center; justify-content: center; border: 1px solid #cddcf1; border-radius: 9px; color: #365a88; background: #fff; cursor: pointer; transition: background 160ms ease, border-color 160ms ease, color 160ms ease; }
+.dashboard-date-arrow:not(:disabled):hover { border-color: #8eb3ed; color: #1768df; background: #f5f9ff; }
+.dashboard-date-arrow:focus-visible { outline: 3px solid rgba(40, 120, 240, 0.18); outline-offset: 2px; }
+.dashboard-date-arrow:disabled { color: #a5afbb; background: #edf1f6; cursor: not-allowed; }
 .dashboard-date,
 .dashboard-secondary-action,
 .dashboard-primary-action { display: inline-flex; min-height: 37px; align-items: center; justify-content: center; gap: 7px; padding: 0 11px; border: 1px solid #e1e8f0; border-radius: 9px; color: #66778d; background: #fff; font-size: 10px; font-weight: 620; text-decoration: none; }

@@ -7,6 +7,8 @@ import {
   BarChart3,
   Box,
   CalendarDays,
+  ChevronLeft,
+  ChevronRight,
   IndianRupee,
   Package,
   PieChart,
@@ -48,6 +50,11 @@ const formatDate = date => new Date(`${date}T00:00:00`).toLocaleDateString('en-I
   month: 'short',
   year: 'numeric',
 })
+
+const shiftDate = (date, offset) => {
+  const [year, month, day] = date.split('-').map(Number)
+  return new Date(Date.UTC(year, month - 1, day + offset)).toISOString().slice(0, 10)
+}
 
 const productChartColors = ['#0f766e', '#21877c', '#32988c', '#49a89e', '#65b7ac', '#83c5bb', '#a2d2c8', '#c4e1d7', '#d99b35']
 
@@ -368,16 +375,40 @@ export default function Dashboard() {
         </div>
         <div className="dashboard-header-actions">
           <div className="dashboard-date-filter">
+            <button
+              type="button"
+              className="dashboard-date-arrow"
+              onClick={() => setSelectedDate(date => shiftDate(date, -1))}
+              disabled={showAllDates}
+              aria-label="Select previous day"
+              title="Previous day"
+            >
+              <ChevronLeft size={17} />
+            </button>
             <label className={`dashboard-date${showAllDates ? ' is-disabled' : ''}`}>
               <CalendarDays size={15} />
               <input
                 type="date"
                 value={selectedDate}
+                max={today}
                 disabled={showAllDates}
-                onChange={event => setSelectedDate(event.target.value || today)}
+                onChange={event => {
+                  const date = event.target.value
+                  setSelectedDate(date && date <= today ? date : today)
+                }}
                 aria-label="Select dashboard date"
               />
             </label>
+            <button
+              type="button"
+              className="dashboard-date-arrow"
+              onClick={() => setSelectedDate(date => date >= today ? today : shiftDate(date, 1))}
+              disabled={showAllDates || selectedDate >= today}
+              aria-label="Select next day"
+              title="Next day"
+            >
+              <ChevronRight size={17} />
+            </button>
             <select
               className="dashboard-date-mode"
               value={showAllDates ? 'all' : 'day'}
