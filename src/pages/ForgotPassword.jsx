@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Mail, Smartphone, Lock } from 'lucide-react'
+import { ArrowLeft, Mail, Smartphone, Lock } from 'lucide-react'
 import { resetPassword } from '../utils/api'
+import AuthBusinessGraphics from '../components/AuthBusinessGraphics'
 
 export default function ForgotPassword() {
   const navigate = useNavigate()
@@ -41,9 +42,14 @@ export default function ForgotPassword() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-md">
-        <div className="rounded-3xl bg-white px-8 py-10 shadow-lg ring-1 ring-slate-200">
+    <div className="business-auth-page min-h-screen bg-slate-50 py-8 px-4 sm:px-6 lg:px-8">
+      <AuthBusinessGraphics />
+      <div className="auth-content mx-auto max-w-md">
+        <Link to="/" className="auth-back-link">
+          <ArrowLeft size={17} />
+          Back to home
+        </Link>
+        <div className="business-auth-card rounded-3xl bg-white px-8 py-10 shadow-lg ring-1 ring-slate-200">
           <div className="mb-8 text-center">
             <p className="text-sm font-semibold uppercase tracking-[0.3em] text-sky-600">Reset your password</p>
             <h1 className="mt-3 text-3xl font-bold text-slate-900">Forgot password</h1>

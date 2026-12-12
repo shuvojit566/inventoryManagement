@@ -195,11 +195,12 @@ export default function ProductsManagement() {
 
       {/* Products Table */}
       <div className="bg-white border rounded-lg overflow-hidden">
-        <div className="overflow-x-auto"><table className="min-w-[650px] w-full text-sm">
+        <div className="overflow-x-auto"><table className="min-w-[750px] w-full text-sm">
           <thead>
             <tr className="bg-gray-50 border-b">
               <th className="px-4 py-3 text-left font-semibold text-gray-700">Name</th>
               <th className="px-4 py-3 text-left font-semibold text-gray-700">HSN</th>
+              <th className="px-4 py-3 text-right font-semibold text-gray-700">Purchase Price</th>
               <th className="px-4 py-3 text-right font-semibold text-gray-700">Selling Price</th>
               <th className="px-4 py-3 text-center font-semibold text-gray-700">Stock</th>
               <th className="px-4 py-3 text-right font-semibold text-gray-700">Value</th>
@@ -209,7 +210,7 @@ export default function ProductsManagement() {
           <tbody>
             {store.products.length === 0 ? (
               <tr>
-                <td colSpan="6" className="px-4 py-8 text-center text-gray-500">
+                <td colSpan="7" className="px-4 py-8 text-center text-gray-500">
                   No products yet. Add one to get started.
                 </td>
               </tr>
@@ -218,6 +219,7 @@ export default function ProductsManagement() {
                 <tr key={product.id} className="border-b hover:bg-gray-50">
                   <td className="px-4 py-3 font-medium text-gray-900">{product.name}</td>
                   <td className="px-4 py-3 text-gray-600">{product.hsn}</td>
+                  <td className="px-4 py-3 text-right">₹{toNumber(product.purchasePrice || product.price).toFixed(2)}</td>
                   <td className="px-4 py-3 text-right">₹{toNumber(product.sellingPrice || product.price).toFixed(2)}</td>
                   <td className="px-4 py-3 text-center">
                     <span

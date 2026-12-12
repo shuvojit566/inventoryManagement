@@ -13,8 +13,9 @@ export default function BillShareModal({ isOpen, onClose, sale, storeData, trans
   const [error, setError] = useState(null)
   const [successMessage, setSuccessMessage] = useState(null)
   const [sharingImage, setSharingImage] = useState(false)
-  const formattedBill = useMemo(() => formatBillForShare(sale, storeData), [sale, storeData])
-  const billURL = useMemo(() => generateBillShareURL(sale, storeData), [sale, storeData])
+  const billRecord = useMemo(() => ({ ...sale, transactionType: isPurchase ? 'purchase' : 'sale' }), [sale, isPurchase])
+  const formattedBill = useMemo(() => formatBillForShare(billRecord, storeData), [billRecord, storeData])
+  const billURL = useMemo(() => generateBillShareURL(billRecord, storeData), [billRecord, storeData])
   const documentLabel = isPurchase ? 'Purchase Details' : 'Bill'
   const nativeImageSharing = canShareBillImage()
 

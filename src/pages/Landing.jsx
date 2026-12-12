@@ -20,6 +20,7 @@ import {
   Users,
 } from 'lucide-react'
 import { fetchVisitorFeedback, submitVisitorFeedback } from '../utils/api'
+import messageCenterIllustration from '../images/message center.jpg'
 
 const features = [
   {
@@ -338,45 +339,54 @@ export default function Landing() {
               ) : null}
             </form>
 
-            <div className="landing-feedback-public">
-              <div className="landing-feedback-card-heading">
-                <span className="landing-feedback-card-icon landing-feedback-card-icon-violet"><MessageCircle size={17} /></span>
-                <div>
-                  <h3>Visitor feedback</h3>
-                  <p>
-                    {averageRating === null
-                      ? 'Be the first to rate the site'
-                      : `${averageRating.toFixed(1)} out of 5 from ${ratedFeedback.length} rating${ratedFeedback.length === 1 ? '' : 's'}`}
-                  </p>
+            <div className="landing-feedback-sidebar">
+              <div className="landing-feedback-public">
+                <div className="landing-feedback-card-heading">
+                  <span className="landing-feedback-card-icon landing-feedback-card-icon-violet"><MessageCircle size={17} /></span>
+                  <div>
+                    <h3>Visitor feedback</h3>
+                    <p>
+                      {averageRating === null
+                        ? 'Be the first to rate the site'
+                        : `${averageRating.toFixed(1)} out of 5 from ${ratedFeedback.length} rating${ratedFeedback.length === 1 ? '' : 's'}`}
+                    </p>
+                  </div>
+                  {averageRating !== null ? (
+                    <span className="landing-feedback-average" aria-label={`Average rating ${averageRating.toFixed(1)} out of 5`}>
+                      <Star size={15} fill="currentColor" /> {averageRating.toFixed(1)}
+                    </span>
+                  ) : null}
                 </div>
-                {averageRating !== null ? (
-                  <span className="landing-feedback-average" aria-label={`Average rating ${averageRating.toFixed(1)} out of 5`}>
-                    <Star size={15} fill="currentColor" /> {averageRating.toFixed(1)}
-                  </span>
-                ) : null}
-              </div>
-              <div className="landing-feedback-list" aria-live="polite">
-                {feedbackLoadError ? <p className="landing-feedback-empty">{feedbackLoadError}</p> : null}
-                {!feedbackLoadError && visitorFeedback.length === 0 ? (
-                  <p className="landing-feedback-empty">No messages yet. Your feedback could be the first.</p>
-                ) : null}
-                {visitorFeedback.map(item => (
-                  <article className="landing-feedback-item" key={item.id}>
-                    <div className="landing-feedback-item-top">
-                      <strong>{item.name}</strong>
-                      <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleDateString()}</time>
-                    </div>
-                    {item.rating ? (
-                      <div className="landing-feedback-item-rating" aria-label={`${item.rating} out of 5 stars`}>
-                        {Array.from({ length: 5 }, (_, index) => (
-                          <Star key={index} size={12} fill={index < item.rating ? 'currentColor' : 'none'} />
-                        ))}
+                <div className="landing-feedback-list" aria-live="polite">
+                  {feedbackLoadError ? <p className="landing-feedback-empty">{feedbackLoadError}</p> : null}
+                  {!feedbackLoadError && visitorFeedback.length === 0 ? (
+                    <p className="landing-feedback-empty">No messages yet. Your feedback could be the first.</p>
+                  ) : null}
+                  {visitorFeedback.map(item => (
+                    <article className="landing-feedback-item" key={item.id}>
+                      <div className="landing-feedback-item-top">
+                        <strong>{item.name}</strong>
+                        <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleDateString()}</time>
                       </div>
-                    ) : null}
-                    <p>{item.message}</p>
-                  </article>
-                ))}
+                      {item.rating ? (
+                        <div className="landing-feedback-item-rating" aria-label={`${item.rating} out of 5 stars`}>
+                          {Array.from({ length: 5 }, (_, index) => (
+                            <Star key={index} size={12} fill={index < item.rating ? 'currentColor' : 'none'} />
+                          ))}
+                        </div>
+                      ) : null}
+                      <p>{item.message}</p>
+                    </article>
+                  ))}
+                </div>
               </div>
+              <img
+                src={messageCenterIllustration}
+                alt="Visitor sharing a message from a laptop"
+                className="landing-feedback-illustration"
+                loading="lazy"
+                decoding="async"
+              />
             </div>
           </div>
         </section>

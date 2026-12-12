@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Lock, Mail, Smartphone } from 'lucide-react'
+import { ArrowLeft, Lock, Mail } from 'lucide-react'
 import useStore from '../store/useStore'
+import AuthBusinessGraphics from '../components/AuthBusinessGraphics'
+import secureLoginIllustration from '../images/Secure login concept illustration _ Premium Vector.jpg'
 
 export default function Login() {
   const store = useStore()
@@ -37,9 +39,19 @@ export default function Login() {
   }
 
   return (
-    <div className="business-auth-page min-h-screen bg-slate-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-md">
-        <div className="rounded-3xl bg-white px-8 py-10 shadow-lg ring-1 ring-slate-200">
+    <div className="business-auth-page min-h-screen bg-slate-50 py-8 px-4 sm:px-6 lg:px-8">
+      <AuthBusinessGraphics />
+      <div className="auth-content mx-auto max-w-md">
+        <Link to="/" className="auth-back-link">
+          <ArrowLeft size={17} />
+          Back to home
+        </Link>
+        <div className="business-auth-card rounded-3xl bg-white px-8 py-10 shadow-lg ring-1 ring-slate-200">
+          <img
+            src={secureLoginIllustration}
+            alt="Illustration of a person securely signing in"
+            className="auth-login-illustration"
+          />
           <div className="mb-8 text-center">
             <p className="text-sm font-semibold uppercase tracking-[0.3em] text-sky-600">Welcome back</p>
             <h1 className="mt-3 text-3xl font-bold text-slate-900">Sign in to your account</h1>

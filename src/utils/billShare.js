@@ -83,7 +83,7 @@ export function generateBillShareURL(sale, storeData) {
  * Format bill for printing/sharing
  */
 export function formatBillForShare(sale, storeData) {
-  const isPurchase = Boolean(sale.supplierId && !sale.customerId)
+  const isPurchase = sale.transactionType === 'purchase' || Boolean(sale.supplierId && !sale.customerId)
   const partyId = isPurchase ? sale.supplierId : sale.customerId
   const customers = Array.isArray(storeData?.customers) ? storeData.customers : []
   const products = Array.isArray(storeData?.products) ? storeData.products : []
@@ -98,6 +98,17 @@ export function formatBillForShare(sale, storeData) {
       productCode: product?.code || '-',
     }
   })
+  const returns = (Array.isArray(sale.returns) ? sale.returns : []).map(entry => ({
+    ...entry,
+    items: (Array.isArray(entry.items) ? entry.items : []).map(item => {
+      const product = products.find(p => p.id === item.productId)
+      return {
+        ...item,
+        productName: item.productName || product?.name || 'Unknown Product',
+      }
+    }),
+  }))
+  const returnTotal = returns.reduce((sum, entry) => sum + toNumber(entry.total), 0)
 
   const subtotal = items.reduce((sum, item) => sum + toNumber(item.amount), 0)
   const totalTax = items.reduce((sum, item) => sum + toNumber(item.tax), 0)
@@ -110,16 +121,21 @@ export function formatBillForShare(sale, storeData) {
   const totalService = mechanicCharge + labourCharge + installationCharge + serviceCharge + otherCharges
     + customCharges.reduce((sum, charge) => sum + toNumber(charge.amount), 0)
   const total = toNumber(sale.total)
-  const received = Array.isArray(sale.payments) && sale.payments.length
+  const originalTotal = toNumber(sale.originalTotal, total + returnTotal)
+  const receivedBeforeReturns = Array.isArray(sale.payments) && sale.payments.length
     ? sale.payments.reduce((sum, payment) => sum + toNumber(payment.amount), 0)
     : sale.received !== undefined
       ? toNumber(sale.received)
-      : sale.paymentMode === 'cash' ? total : 0
+      : sale.paymentMode === 'cash' ? originalTotal : 0
+  const received = Math.max(0, receivedBeforeReturns - returnTotal)
   const balance = Math.max(0, total - received)
 
   return {
     ...sale,
     items,
+    returns,
+    returnTotal,
+    originalTotal,
     customer,
     transactionType: isPurchase ? 'purchase' : 'sale',
     partyLabel: isPurchase ? 'Supplier' : 'Customer',
@@ -150,6 +166,8 @@ export function generateBillHTML(formattedBill) {
     subtotal,
     totalTax,
     payments = [],
+    returns = [],
+    returnTotal,
     mechanicCharge,
     labourCharge,
     installationCharge,
@@ -162,9 +180,13 @@ export function generateBillHTML(formattedBill) {
     paymentMode,
     date,
     billingTime,
+    lastEditedAt,
+    originalTotal: rawOriginalTotal,
     id,
     transactionType,
   } = formattedBill
+  const billReturnTotal = toNumber(returnTotal, returns.reduce((sum, entry) => sum + toNumber(entry.total), 0))
+  const billOriginalTotal = toNumber(rawOriginalTotal, toNumber(total) + billReturnTotal)
   const isPurchase = transactionType === 'purchase'
   const documentNumber = getDocumentNumber(id, isPurchase)
   const upiPaymentUrl = createUpiPaymentUrl(formattedBill, business)
@@ -200,7 +222,7 @@ export function generateBillHTML(formattedBill) {
     { name: 'Other charges', amount: otherCharges },
     ...customCharges.map(charge => ({ name: charge.name, amount: toNumber(charge.amount) })),
   ].filter(charge => charge.name && toNumber(charge.amount) > 0)
-  const roundOff = toNumber(total) - toNumber(subtotal) - charges.reduce((sum, charge) => sum + toNumber(charge.amount), 0)
+  const roundOff = billOriginalTotal - toNumber(subtotal) - charges.reduce((sum, charge) => sum + toNumber(charge.amount), 0)
   const itemRows = items.map((item, index) => `
     <tr>
       <td class="number">${String(index + 1).padStart(2, '0')}</td>
@@ -212,6 +234,17 @@ export function generateBillHTML(formattedBill) {
       <td class="align-right amount">${formatCurrency(item.amount)}</td>
     </tr>
   `).join('')
+  const returnRows = returns.flatMap(entry => (entry.items || []).map((item, index) => `
+    <tr class="return-row">
+      <td class="number">R${index + 1}</td>
+      <td class="item-name">${escapeHtml(item.productName || 'Item')} <span class="return-label">RETURN</span></td>
+      <td class="align-right">-${toNumber(item.qty).toLocaleString('en-IN', { maximumFractionDigits: 2 })} ${escapeHtml(item.unit || 'pcs')}</td>
+      <td class="align-right">${formatCurrency(item.price)}</td>
+      <td class="align-right">-</td>
+      <td class="align-right">-</td>
+      <td class="align-right amount">-${formatCurrency(item.amount)}</td>
+    </tr>
+  `)).join('')
   const chargeRows = charges.map(charge => `
     <div><span>${escapeHtml(charge.name)}</span><strong>${formatCurrency(charge.amount)}</strong></div>
   `).join('')
@@ -263,6 +296,9 @@ export function generateBillHTML(formattedBill) {
         .items .item-name { color: #2e4658; font-weight: 650; }
         .align-right { text-align: right; white-space: nowrap; }
         .items .amount { color: #263f50; font-weight: 700; }
+        .items .return-row { background: #fff1f2; }
+        .items .return-row td, .items .return-row .item-name { color: #be123c; }
+        .return-label { display: inline-block; margin-left: 5px; padding: 2px 5px; border-radius: 999px; background: #ffe4e6; font-size: 7px; font-weight: 750; }
         .totals { display: grid; margin-top: 22px; grid-template-columns: 1fr minmax(240px, .8fr); gap: 28px; }
         .payment { display: flex; align-self: start; flex-direction: column; gap: 8px; padding: 15px; border: 1px solid #dcece7; border-radius: 11px; background: #f5faf8; }
         .payment strong { color: #0b5f59; font-size: 13px; }
@@ -270,6 +306,7 @@ export function generateBillHTML(formattedBill) {
         .summary { display: grid; gap: 10px; }
         .summary > div { display: flex; justify-content: space-between; gap: 12px; color: #64788a; font-size: 10px; }
         .summary > div strong { color: #344b5d; text-align: right; }
+        .summary .return-total, .summary .return-total strong { color: #be123c; }
         .summary .grand-total { align-items: center; margin-top: 3px; padding: 13px 14px; border-radius: 9px; color: #e9fffb; background: #0b5f59; font-weight: 650; }
         .summary .grand-total strong { color: #fff; font-size: 16px; }
         .payment-history { display: grid; gap: 9px; margin-top: 22px; }
@@ -339,6 +376,8 @@ export function generateBillHTML(formattedBill) {
             <div><span>${isPurchase ? 'Purchase no.' : 'Invoice no.'}</span><strong>${escapeHtml(documentNumber)}</strong></div>
             <div><span>Date</span><strong>${escapeHtml(formatDate(date))}</strong></div>
             ${billingTime ? `<div><span>Billing time</span><strong>${escapeHtml(formatTime(billingTime))}</strong></div>` : ''}
+            ${lastEditedAt ? `<div><span>Updated bill</span><strong>${escapeHtml(formatDate(lastEditedAt))}</strong></div>` : ''}
+            ${billReturnTotal > 0 ? `<div><span>Returns recorded</span><strong>${returns.length}</strong></div>` : ''}
             <div><span>Payment mode</span><strong>${escapeHtml(paymentMode || 'Cash')}</strong></div>
           </div>
         </div>
@@ -356,7 +395,7 @@ export function generateBillHTML(formattedBill) {
               <th class="align-right">Amount</th>
             </tr>
           </thead>
-          <tbody>${itemRows}</tbody>
+          <tbody>${itemRows}${returnRows}</tbody>
         </table>
         </div>
 
@@ -371,6 +410,7 @@ export function generateBillHTML(formattedBill) {
             <div><span>Items subtotal</span><strong>${formatCurrency(subtotal)}</strong></div>
             <div><span>GST included in item amounts</span><strong>${formatCurrency(totalTax)}</strong></div>
             ${chargeRows}
+            ${billReturnTotal > 0 ? `<div class="return-total"><span>Returns / credit</span><strong>-${formatCurrency(billReturnTotal)}</strong></div>` : ''}
             ${Math.abs(roundOff) >= 0.01 ? `<div><span>Rounding adjustment</span><strong>${formatCurrency(roundOff)}</strong></div>` : ''}
             <div class="grand-total">
               <span>${isPurchase ? 'Total purchase amount' : 'Total amount due'}</span>
@@ -491,7 +531,7 @@ export function printBill(formattedBill) {
  * Generate WhatsApp share text
  */
 export function generateWhatsAppText(formattedBill) {
-  const { customer, total, id, date, billingTime, items = [], transactionType, received } = formattedBill
+  const { customer, total, id, date, billingTime, items = [], returns = [], returnTotal = 0, transactionType, received } = formattedBill
   const isPurchase = transactionType === 'purchase'
   const documentLabel = isPurchase ? 'Purchase' : 'Invoice'
   const documentNumber = getDocumentNumber(id, isPurchase)
@@ -501,6 +541,9 @@ export function generateWhatsAppText(formattedBill) {
   const itemsList = items.map(item =>
     `- ${item.productName} | Qty: ${toNumber(item.qty)} | ${formatCurrency(item.amount)}`
   ).join('\n')
+  const returnsList = returns.flatMap(entry => (entry.items || []).map(item =>
+    `- RETURN ${item.productName} | Qty: ${toNumber(item.qty)} | -${formatCurrency(item.amount)}`
+  )).join('\n')
   const balance = Math.max(0, total - toNumber(received))
 
   return `Hi ${customer?.name || (isPurchase ? 'Supplier' : 'Customer')},
@@ -513,6 +556,7 @@ ${billingTime ? `Billing Time: ${formatTime(billingTime)}\n` : ''}
 
 Items:
 ${itemsList || '- No items recorded'}
+${returnTotal > 0 ? `\nReturns:\n${returnsList}\nReturn credit: -${formatCurrency(returnTotal)}` : ''}
 
 Total Amount: ${formatCurrency(total)}
 Received: ${formatCurrency(received)}
@@ -687,7 +731,7 @@ export async function shareBillAsPdf(formattedBill) {
  * Generate email subject and body
  */
 export function generateEmailContent(formattedBill) {
-  const { customer, total, id, date, billingTime, items = [], transactionType, received } = formattedBill
+  const { customer, total, id, date, billingTime, items = [], returns = [], returnTotal = 0, transactionType, received } = formattedBill
   const isPurchase = transactionType === 'purchase'
   const documentLabel = isPurchase ? 'Purchase' : 'Invoice'
   const formatDate = dateStr => new Date(dateStr).toLocaleDateString('en-GB')
@@ -699,6 +743,9 @@ export function generateEmailContent(formattedBill) {
   const subject = `${documentLabel} details #${documentNumber} - ${formatDate(date)}`
 
   const itemsList = items.map(item => `• ${item.productName} - Qty: ${toNumber(item.qty)} - ${formatCurrency(item.amount)}`).join('\n')
+  const returnsList = returns.flatMap(entry => (entry.items || []).map(item =>
+    `• RETURN ${item.productName} - Qty: ${toNumber(item.qty)} - ${formatCurrency(item.amount)}`
+  )).join('\n')
 
   const body = `Hi ${customer?.name || (isPurchase ? 'Supplier' : 'Customer')},
 
@@ -710,6 +757,7 @@ ${billingTime ? `Billing Time: ${formatTime(billingTime)}\n` : ''}
 
 Items:
 ${itemsList || '- No items recorded'}
+${returnTotal > 0 ? `\nReturns:\n${returnsList}\nReturn credit: -${formatCurrency(returnTotal)}` : ''}
 
 Total Amount: ${formatCurrency(total)}
 Received: ${formatCurrency(received)}

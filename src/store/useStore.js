@@ -563,6 +563,17 @@ const useStore = create((set, get) => ({
     }
   },
 
+  updatePurchase: async (id, updates) => {
+    try {
+      const updated = normalizePurchase(await api.updatePurchase(id, updates))
+      set(state => ({ purchases: state.purchases.map(p => (p.id === id ? updated : p)) }))
+      return updated
+    } catch (err) {
+      set({ error: err.message })
+      throw err
+    }
+  },
+
   deletePurchase: async (id) => {
     try {
       await api.deletePurchase(id)

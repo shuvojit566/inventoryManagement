@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, Filter, Printer, Download, ArrowUpDown, Eye, X, Trash2, Share2 } from 'lucide-react'
+import { Search, Filter, Printer, Download, ArrowUpDown, Eye, X, Trash2, Share2, Edit, RotateCcw } from 'lucide-react'
 import html2pdf from 'html2pdf.js'
 import * as XLSX from 'xlsx'
 import useStore from '../store/useStore'
@@ -84,6 +84,12 @@ export default function TransactionHistory({ type }) {
   const [paymentDate, setPaymentDate] = useState(() => new Date().toISOString().split('T')[0])
   const [paymentNotes, setPaymentNotes] = useState('')
   const [paymentSaving, setPaymentSaving] = useState(false)
+  const [editingRecord, setEditingRecord] = useState(false)
+  const [editItems, setEditItems] = useState([])
+  const [showReturnEditor, setShowReturnEditor] = useState(false)
+  const [returnQuantities, setReturnQuantities] = useState({})
+  const [returnReason, setReturnReason] = useState('')
+  const [savingTransactionChange, setSavingTransactionChange] = useState(false)
   // Delete confirmation modal state
   const [confirmDelete, setConfirmDelete] = useState(null)
 
@@ -103,6 +109,8 @@ export default function TransactionHistory({ type }) {
       const party = isSales ? store.getCustomer(record.customerId) : store.getCustomer(record.supplierId)
       const partyName = party?.name || 'Unknown'
       const items = Array.isArray(record.items) ? record.items : []
+      const returnTotal = (Array.isArray(record.returns) ? record.returns : [])
+        .reduce((sum, entry) => sum + toNumber(entry.total), 0)
       const itemSummary = items
         .map(item => {
           const product = store.getProduct(item.productId)
@@ -113,14 +121,15 @@ export default function TransactionHistory({ type }) {
       const invoice = `${isSales ? 'INV' : 'PUR'}-${record.id}`
       const date = record.date ? record.date.slice(0, 10) : ''
       const paymentMode = record.paymentMode || 'cash'
-      const total = toNumber(record.total)
+      const total = Math.max(0, toNumber(record.total))
       // Compute received amount from payments array if present, otherwise fall back to legacy fields
-      let received = total
+      let received = toNumber(record.originalTotal, total + returnTotal)
       if (Array.isArray(record.payments) && record.payments.length > 0) {
         received = record.payments.reduce((s, p) => s + toNumber(p.amount), 0)
       } else if (record.received !== undefined) {
         received = toNumber(record.received)
       }
+      received = Math.max(0, received - returnTotal)
       const balance = Math.max(0, total - received)
       const status = isSales ? (balance > 0 ? 'Pending' : 'Paid') : (balance === 0 ? 'Paid' : 'Pending')
       const state = record.stateOfSupply || '-'
@@ -135,6 +144,7 @@ export default function TransactionHistory({ type }) {
         date,
         paymentMode,
         total,
+        returnTotal,
         received,
         balance,
         sortTimestamp: getRecordSortTimestamp(record),
@@ -273,13 +283,274 @@ export default function TransactionHistory({ type }) {
 
   const printInvoice = (record) => {
     if (!record) return
-    const formattedBill = formatBillForShare(record, {
+    const formattedBill = formatBillForShare({ ...record, transactionType: isSales ? 'sale' : 'purchase' }, {
       customers: store.customers,
       products: store.products,
       businesses: store.businesses,
       currentUser: store.currentUser,
     })
     printBill(formattedBill)
+  }
+
+  const getCurrentTransaction = (id) => (
+    (isSales ? store.sales : store.purchases).find(record => record.id === id)
+  )
+
+  const setUpdatedSelection = (updated) => {
+    const party = isSales ? store.getCustomer(updated.customerId) : store.getCustomer(updated.supplierId)
+    const returnTotal = (Array.isArray(updated.returns) ? updated.returns : [])
+      .reduce((sum, entry) => sum + toNumber(entry.total), 0)
+    const grossReceived = Array.isArray(updated.payments) && updated.payments.length
+      ? updated.payments.reduce((sum, payment) => sum + toNumber(payment.amount), 0)
+      : updated.received !== undefined
+        ? toNumber(updated.received)
+        : updated.paymentMode === 'cash' ? toNumber(updated.originalTotal, toNumber(updated.total) + returnTotal) : 0
+    const received = Math.max(0, grossReceived - returnTotal)
+    const total = toNumber(updated.total)
+    const balance = Math.max(0, total - received)
+    setSelectedRecord({
+      ...selectedRecord,
+      ...updated,
+      partyName: party?.name || selectedRecord.partyName,
+      total,
+      returnTotal,
+      received,
+      balance,
+      status: balance > 0 ? 'Pending' : 'Paid',
+      totalQty: (updated.items || []).reduce((sum, item) => sum + toNumber(item.qty), 0),
+    })
+  }
+
+  const updateStockForTransaction = async (changes) => {
+    const previousProducts = []
+    try {
+      for (const [productId, delta] of changes) {
+        if (!delta) continue
+        const product = store.getProduct(productId)
+        if (!product) throw new Error(`Product ${productId} no longer exists.`)
+        const nextStock = toNumber(product.stock) + delta
+        if (nextStock < 0) throw new Error(`Insufficient stock for ${product.name}. Available: ${product.stock}`)
+        previousProducts.push(product)
+        await store.updateProduct(productId, { ...product, stock: nextStock })
+      }
+    } catch (error) {
+      for (const product of previousProducts.reverse()) {
+        try {
+          await store.updateProduct(product.id, product)
+        } catch (rollbackError) {
+          console.error('Failed to restore product stock after transaction update failure:', rollbackError)
+        }
+      }
+      throw error
+    }
+    return previousProducts
+  }
+
+  const restoreStock = async (previousProducts) => {
+    for (const product of [...previousProducts].reverse()) {
+      try {
+        await store.updateProduct(product.id, product)
+      } catch (error) {
+        console.error('Failed to restore product stock after transaction save failure:', error)
+      }
+    }
+  }
+
+  const updatePartyBalance = async (record, totalDelta) => {
+    if (!totalDelta || record.paymentMode !== 'credit') return
+    const partyId = isSales ? record.customerId : record.supplierId
+    const party = store.getCustomer(partyId)
+    if (!party) return
+    await store.updateCustomer(partyId, {
+      ...party,
+      balance: toNumber(party.balance) + (isSales ? totalDelta : -totalDelta),
+    })
+  }
+
+  const startEditingRecord = () => {
+    setEditItems((selectedRecord.items || []).map(item => ({
+      ...item,
+      qty: String(item.qty),
+      price: String(item.price),
+    })))
+    setEditingRecord(true)
+    setShowReturnEditor(false)
+  }
+
+  const saveEditedRecord = async () => {
+    const record = getCurrentTransaction(selectedRecord.id)
+    if (!record) return
+    const existingReturns = Array.isArray(record.returns) ? record.returns : []
+    const returnTotal = existingReturns.reduce((sum, entry) => sum + toNumber(entry.total), 0)
+    const returnedQtyForItem = (item, index) => existingReturns.reduce((sum, entry) => (
+      sum + (entry.items || []).reduce((lineSum, line) => (
+        lineSum + ((line.itemIndex === index || (line.itemIndex === undefined && line.productId === item.productId))
+          ? toNumber(line.qty)
+          : 0)
+      ), 0)
+    ), 0)
+
+    const updatedItems = editItems.map((item, index) => {
+      const qty = Number(item.qty)
+      const price = Number(item.price)
+      if (!Number.isInteger(qty) || qty <= 0 || !Number.isFinite(price) || price <= 0) {
+        throw new Error('Each item needs a whole-number quantity and a price greater than zero.')
+      }
+      if (qty < returnedQtyForItem(record.items[index], index)) {
+        throw new Error('Quantity cannot be lower than the quantity already returned.')
+      }
+      const baseCents = Math.round(price * 100) * qty
+      const taxFactor = record.taxMode === 'inclusive' ? 1 : 1 + toNumber(item.tax) / 100
+      const amount = Math.max(0, Math.round(baseCents * taxFactor) - Math.round(toNumber(item.discount) * 100)) / 100
+      return { ...item, qty, price, amount }
+    })
+
+    const oldItemsTotal = (record.items || []).reduce((sum, item) => sum + toNumber(item.amount), 0)
+    const newItemsTotal = updatedItems.reduce((sum, item) => sum + toNumber(item.amount), 0)
+    const originalTotal = toNumber(record.originalTotal, toNumber(record.total) + returnTotal)
+    const updatedOriginalTotal = originalTotal + newItemsTotal - oldItemsTotal
+    if (updatedOriginalTotal < returnTotal) {
+      throw new Error('The edited bill total cannot be less than recorded returns.')
+    }
+    const updatedTotal = Math.max(0, updatedOriginalTotal - returnTotal)
+    const stockChanges = new Map()
+    updatedItems.forEach((item, index) => {
+      const previousQty = toNumber(record.items[index]?.qty)
+      const delta = isSales ? previousQty - item.qty : item.qty - previousQty
+      stockChanges.set(item.productId, (stockChanges.get(item.productId) || 0) + delta)
+    })
+
+    setSavingTransactionChange(true)
+    try {
+      const previousProducts = await updateStockForTransaction(stockChanges)
+      let updated = null
+      try {
+        const editedAt = new Date().toISOString()
+        const updates = {
+          items: updatedItems,
+          originalTotal: updatedOriginalTotal,
+          total: updatedTotal,
+          editHistory: [
+            ...(Array.isArray(record.editHistory) ? record.editHistory : []),
+            {
+              date: editedAt,
+              previousTotal: toNumber(record.total),
+              updatedTotal,
+            },
+          ],
+          lastEditedAt: editedAt,
+        }
+        updated = isSales
+          ? await store.updateSale(record.id, updates)
+          : await store.updatePurchase(record.id, updates)
+        await updatePartyBalance(record, updatedTotal - toNumber(record.total))
+        setUpdatedSelection(updated)
+        setEditingRecord(false)
+        setMessage({ type: 'success', text: `${isSales ? 'Sale' : 'Purchase'} updated successfully.` })
+      } catch (error) {
+        if (updated) {
+          try {
+            if (isSales) await store.updateSale(record.id, record)
+            else await store.updatePurchase(record.id, record)
+          } catch (rollbackError) {
+            console.error('Failed to restore transaction after balance update failure:', rollbackError)
+          }
+        }
+        await restoreStock(previousProducts)
+        throw error
+      }
+    } catch (error) {
+      setMessage({ type: 'error', text: error.message || 'Unable to update transaction.' })
+    } finally {
+      setSavingTransactionChange(false)
+    }
+  }
+
+  const saveReturn = async () => {
+    const record = getCurrentTransaction(selectedRecord.id)
+    if (!record) return
+    const existingReturns = Array.isArray(record.returns) ? record.returns : []
+    const returnLines = []
+    ;(record.items || []).forEach((item, index) => {
+      const qty = Number(returnQuantities[index] || 0)
+      if (!qty) return
+      const alreadyReturned = existingReturns.reduce((sum, entry) => (
+        sum + (entry.items || []).reduce((lineSum, line) => (
+          lineSum + ((line.itemIndex === index || (line.itemIndex === undefined && line.productId === item.productId))
+            ? toNumber(line.qty)
+            : 0)
+        ), 0)
+      ), 0)
+      const availableQty = Math.max(0, toNumber(item.qty) - alreadyReturned)
+      if (!Number.isInteger(qty) || qty < 0 || qty > availableQty) {
+        throw new Error(`Return quantity for ${store.getProduct(item.productId)?.name || 'item'} must be between 0 and ${availableQty}.`)
+      }
+      const unitAmount = toNumber(item.qty) > 0 ? toNumber(item.amount) / toNumber(item.qty) : toNumber(item.price)
+      returnLines.push({
+        itemIndex: index,
+        productId: item.productId,
+        productName: store.getProduct(item.productId)?.name || item.productName || 'Unknown Product',
+        qty,
+        unit: item.unit || 'pcs',
+        price: toNumber(item.price),
+        amount: Math.round(unitAmount * qty * 100) / 100,
+      })
+    })
+    if (!returnLines.length) {
+      setMessage({ type: 'error', text: 'Enter a return quantity for at least one item.' })
+      return
+    }
+
+    const changes = new Map()
+    returnLines.forEach(line => {
+      const direction = isSales ? 1 : -1
+      changes.set(line.productId, (changes.get(line.productId) || 0) + direction * line.qty)
+    })
+    const returnRecord = {
+      id: `return-${Date.now()}`,
+      date: new Date().toISOString(),
+      reason: returnReason.trim(),
+      total: returnLines.reduce((sum, line) => sum + line.amount, 0),
+      items: returnLines,
+    }
+    const returns = [...existingReturns, returnRecord]
+    const previousReturnTotal = existingReturns.reduce((sum, entry) => sum + toNumber(entry.total), 0)
+    const originalTotal = toNumber(record.originalTotal, toNumber(record.total) + previousReturnTotal)
+    const newReturnTotal = previousReturnTotal + returnRecord.total
+    const updatedTotal = Math.max(0, originalTotal - newReturnTotal)
+
+    setSavingTransactionChange(true)
+    try {
+      const previousProducts = await updateStockForTransaction(changes)
+      let updated = null
+      try {
+        const updates = { returns, originalTotal, total: updatedTotal }
+        updated = isSales
+          ? await store.updateSale(record.id, updates)
+          : await store.updatePurchase(record.id, updates)
+        await updatePartyBalance(record, updatedTotal - toNumber(record.total))
+        setUpdatedSelection(updated)
+        setReturnQuantities({})
+        setReturnReason('')
+        setShowReturnEditor(false)
+        setMessage({ type: 'success', text: `${isSales ? 'Sale return' : 'Purchase return'} recorded and stock updated.` })
+      } catch (error) {
+        if (updated) {
+          try {
+            if (isSales) await store.updateSale(record.id, record)
+            else await store.updatePurchase(record.id, record)
+          } catch (rollbackError) {
+            console.error('Failed to restore transaction after balance update failure:', rollbackError)
+          }
+        }
+        await restoreStock(previousProducts)
+        throw error
+      }
+    } catch (error) {
+      setMessage({ type: 'error', text: error.message || 'Unable to record return.' })
+    } finally {
+      setSavingTransactionChange(false)
+    }
   }
 
   const toggleSort = (field) => {
@@ -510,10 +781,14 @@ export default function TransactionHistory({ type }) {
                 visibleRows.map(record => (
                   <tr
                     key={record.id}
-                    className="border-t hover:bg-slate-50 cursor-pointer"
+                    className={`border-t hover:bg-slate-50 cursor-pointer ${record.returnTotal > 0 ? 'bg-rose-50/60' : ''}`}
                     onClick={() => setSelectedRecord(record)}
                   >
-                    <td className="px-4 py-3 font-medium">{record.invoice}</td>
+                    <td className="px-4 py-3 font-medium">
+                      {record.invoice}
+                      {record.returnTotal > 0 && <span className="ml-2 rounded-full bg-rose-100 px-2 py-1 text-[10px] font-semibold text-rose-700">Returned</span>}
+                      {(record.editHistory || []).length > 0 && <span className="ml-2 rounded-full bg-amber-100 px-2 py-1 text-[10px] font-semibold text-amber-800">Edited</span>}
+                    </td>
                     <td className="px-4 py-3 text-slate-600">
                       <div>{formatDate(record.date)}</div>
                       {record.billingTime && <div className="text-xs text-slate-400">{formatTime(record.billingTime)}</div>}
@@ -614,16 +889,48 @@ export default function TransactionHistory({ type }) {
             <div className="flex items-center justify-between border-b px-5 py-4">
               <div>
                 <h3 className="text-lg font-semibold text-slate-900">{title} Details</h3>
-                <p className="text-sm text-slate-500">{selectedRecord.invoice}</p>
+                <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
+                  <span>{selectedRecord.invoice}</span>
+                  {toNumber(selectedRecord.returnTotal) > 0 && <span className="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700">Returned</span>}
+                  {(selectedRecord.editHistory || []).length > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">Edited</span>}
+                </div>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setSelectedRecord(null)}
+                  onClick={() => {
+                    setSelectedRecord(null)
+                    setEditingRecord(false)
+                    setShowReturnEditor(false)
+                  }}
                   className="inline-flex items-center justify-center rounded-full p-2 text-slate-500 hover:bg-slate-100"
                 >
                   <X className="w-4 h-4" />
                 </button>
+                {!editingRecord && !showReturnEditor && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={startEditingRecord}
+                      className="inline-flex items-center gap-2 bg-amber-50 text-amber-800 px-3 py-2 rounded text-sm font-medium hover:bg-amber-100"
+                    >
+                      <Edit className="w-4 h-4" />
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowReturnEditor(true)
+                        setEditingRecord(false)
+                        setReturnQuantities({})
+                      }}
+                      className="inline-flex items-center gap-2 bg-rose-50 text-rose-700 px-3 py-2 rounded text-sm font-medium hover:bg-rose-100"
+                    >
+                      <RotateCcw className="w-4 h-4" />
+                      Return Items
+                    </button>
+                  </>
+                )}
                 <button
                   type="button"
                   onClick={() => printInvoice(selectedRecord)}
@@ -691,15 +998,61 @@ export default function TransactionHistory({ type }) {
                     {Array.isArray(selectedRecord.items) && selectedRecord.items.length > 0 ? (
                       selectedRecord.items.map((item, index) => {
                         const product = store.getProduct(item.productId)
+                        const returnedQty = (selectedRecord.returns || []).reduce((sum, entry) => (
+                          sum + (entry.items || []).reduce((lineSum, line) => (
+                            lineSum + ((line.itemIndex === index || (line.itemIndex === undefined && line.productId === item.productId))
+                              ? toNumber(line.qty)
+                              : 0)
+                          ), 0)
+                        ), 0)
                         return (
-                          <div key={index} className="grid grid-cols-[1fr_80px_80px] gap-3 rounded-lg border p-3 text-sm">
+                          <div key={index} className="grid grid-cols-[1fr_110px_110px] gap-3 rounded-lg border p-3 text-sm">
                             <div>
                               <div className="font-medium">{product?.name || item.productId}</div>
                               <div className="text-slate-500">{item.unit || 'pcs'} · ₹{toNumber(item.price).toFixed(2)} each</div>
+                              {returnedQty > 0 && <div className="mt-1 text-xs font-medium text-rose-700">Returned: {returnedQty} of {toNumber(item.qty)}</div>}
+                              {editingRecord && (
+                                <div className="mt-3 grid grid-cols-2 gap-2">
+                                  <label className="text-xs text-slate-600">Quantity
+                                    <input
+                                      type="number"
+                                      min={Math.max(1, returnedQty)}
+                                      step="1"
+                                      value={editItems[index]?.qty ?? item.qty}
+                                      onChange={event => setEditItems(rows => rows.map((row, rowIndex) => rowIndex === index ? { ...row, qty: event.target.value } : row))}
+                                      className="mt-1 w-full rounded border px-2 py-1 text-sm text-slate-900"
+                                    />
+                                  </label>
+                                  <label className="text-xs text-slate-600">Unit price
+                                    <input
+                                      type="number"
+                                      min="0.01"
+                                      step="0.01"
+                                      value={editItems[index]?.price ?? item.price}
+                                      onChange={event => setEditItems(rows => rows.map((row, rowIndex) => rowIndex === index ? { ...row, price: event.target.value } : row))}
+                                      className="mt-1 w-full rounded border px-2 py-1 text-sm text-slate-900"
+                                    />
+                                  </label>
+                                </div>
+                              )}
+                              {showReturnEditor && (
+                                <label className="mt-3 block text-xs text-rose-700">
+                                  Return quantity (up to {Math.max(0, toNumber(item.qty) - returnedQty)})
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    max={Math.max(0, toNumber(item.qty) - returnedQty)}
+                                    step="1"
+                                    value={returnQuantities[index] || ''}
+                                    onChange={event => setReturnQuantities(current => ({ ...current, [index]: event.target.value }))}
+                                    className="mt-1 w-full rounded border border-rose-200 px-2 py-1 text-sm text-slate-900"
+                                  />
+                                </label>
+                              )}
                             </div>
                             <div className="text-right">
                               <div className="font-semibold">Qty</div>
-                              <div>{toNumber(item.qty)}</div>
+                              <div>{editingRecord ? (editItems[index]?.qty ?? item.qty) : toNumber(item.qty)}</div>
                             </div>
                             <div className="text-right">
                               <div className="font-semibold">Amount</div>
@@ -713,6 +1066,62 @@ export default function TransactionHistory({ type }) {
                     )}
                   </div>
                 </div>
+
+                {Array.isArray(selectedRecord.returns) && selectedRecord.returns.length > 0 && (
+                  <div className="rounded-lg border border-rose-200 bg-rose-50/70 p-3">
+                    <div className="mb-2 flex items-center justify-between">
+                      <div className="font-semibold text-rose-800 text-sm">Return History</div>
+                      <div className="text-xs font-semibold text-rose-700">Credit: ₹{toNumber(selectedRecord.returnTotal).toFixed(2)}</div>
+                    </div>
+                    <div className="space-y-2">
+                      {selectedRecord.returns.map(entry => (
+                        <div key={entry.id} className="rounded border border-rose-200 bg-white p-2 text-sm">
+                          <div className="mb-1 flex justify-between text-xs text-rose-700">
+                            <span>{formatDate(entry.date)}{entry.reason ? ` · ${entry.reason}` : ''}</span>
+                            <strong>-₹{toNumber(entry.total).toFixed(2)}</strong>
+                          </div>
+                          {(entry.items || []).map((line, index) => (
+                            <div key={`${entry.id}-${index}`} className="flex justify-between text-rose-800">
+                              <span>{line.productName || store.getProduct(line.productId)?.name || 'Item'} × {toNumber(line.qty)} <span className="font-semibold">RETURN</span></span>
+                              <span>-₹{toNumber(line.amount).toFixed(2)}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {editingRecord && (
+                  <div className="flex justify-end gap-2">
+                    <button type="button" onClick={() => setEditingRecord(false)} className="rounded border px-3 py-2 text-sm">Cancel</button>
+                    <button type="button" onClick={() => saveEditedRecord().catch(error => setMessage({ type: 'error', text: error.message }))} disabled={savingTransactionChange} className="rounded bg-amber-600 px-3 py-2 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50">
+                      {savingTransactionChange ? 'Saving...' : 'Save Changes'}
+                    </button>
+                  </div>
+                )}
+
+                {showReturnEditor && (
+                  <div className="space-y-3 rounded-lg border border-rose-200 bg-rose-50 p-3">
+                    <label className="block text-sm font-medium text-rose-800">
+                      Return note (optional)
+                      <input
+                        type="text"
+                        value={returnReason}
+                        onChange={event => setReturnReason(event.target.value)}
+                        className="mt-1 w-full rounded border border-rose-200 bg-white px-3 py-2 text-sm text-slate-900"
+                        placeholder="Reason for return"
+                      />
+                    </label>
+                    <div className="flex justify-end gap-2">
+                      <button type="button" onClick={() => setShowReturnEditor(false)} className="rounded border border-rose-200 bg-white px-3 py-2 text-sm">Cancel</button>
+                      <button type="button" onClick={() => saveReturn().catch(error => setMessage({ type: 'error', text: error.message }))} disabled={savingTransactionChange} className="inline-flex items-center gap-2 rounded bg-rose-700 px-3 py-2 text-sm font-medium text-white hover:bg-rose-800 disabled:opacity-50">
+                        <RotateCcw className="h-4 w-4" />
+                        {savingTransactionChange ? 'Saving...' : 'Record Return'}
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 <div>
                   <div className="font-semibold text-slate-800 text-sm mb-2">Payment History</div>
@@ -879,16 +1288,18 @@ export default function TransactionHistory({ type }) {
                           const existingPayments = Array.isArray(selectedRecord.payments) ? selectedRecord.payments : (Array.isArray(selectedRecord.payments) ? selectedRecord.payments : [])
                           const updatedPayments = [...existingPayments, newPayment]
 
-                          const totalReceived = updatedPayments.reduce((s, p) => s + toNumber(p.amount), 0)
+                          const totalReceived = Math.max(0, updatedPayments.reduce((s, p) => s + toNumber(p.amount), 0) - toNumber(selectedRecord.returnTotal))
                           const newBalance = Math.max(0, (selectedRecord.total || 0) - totalReceived)
                           const updates = {
                             payments: updatedPayments,
                             status: newBalance === 0 ? 'Paid' : 'Pending',
                           }
 
-                          const updatedSale = await store.updateSale(selectedRecord.id, updates)
+                          const updatedSale = isSales
+                            ? await store.updateSale(selectedRecord.id, updates)
+                            : await store.updatePurchase(selectedRecord.id, updates)
 
-                          // If credit sale and customer exists, reduce customer balance
+                          // Update the party's credit balance when recording a payment.
                           if (selectedRecord.customerId && selectedRecord.paymentMode === 'credit') {
                             try {
                               const customer = store.getCustomer(selectedRecord.customerId)
@@ -897,6 +1308,11 @@ export default function TransactionHistory({ type }) {
                               }
                             } catch (custErr) {
                               console.error('Failed updating customer balance after payment:', custErr)
+                            }
+                          } else if (selectedRecord.supplierId && selectedRecord.paymentMode === 'credit') {
+                            const supplier = store.getCustomer(selectedRecord.supplierId)
+                            if (supplier) {
+                              await store.updateCustomer(supplier.id, { ...supplier, balance: toNumber(supplier.balance) + amt })
                             }
                           }
 

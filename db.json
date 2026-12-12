@@ -56,7 +56,7 @@
       "userId": "u1785069513601"
     },
     {
-      "stock": 12,
+      "stock": 7,
       "unit": "pcs",
       "gst": 0,
       "name": "Laptop",
@@ -69,7 +69,7 @@
       "userId": "u1785069513601"
     },
     {
-      "stock": 50,
+      "stock": 48,
       "unit": "pcs",
       "gst": 0,
       "name": "Axcel 32",
@@ -162,14 +162,25 @@
       "userId": "u1785069513601"
     },
     {
-      "name": "Shuvojit Biswas",
+      "name": "Pampa Modak",
       "phone": "9002534571",
-      "email": "biswasshuvojit18@gmail.com",
+      "email": "pampamodak19@gmail.com",
       "address": "VILL- SANERPUKUR , P.O- NADIA BISHNUPUR , P.S- KOTWALI, DIST- NADIA, PIN- 741103",
-      "gst": "dffgd5475",
+      "gst": "",
       "balance": 0,
       "type": "selling",
-      "id": "c1796993606381",
+      "id": "c1797069705419",
+      "userId": "u1785069513601"
+    },
+    {
+      "name": "Ram",
+      "phone": "8545789584",
+      "email": "biswasshuvojit18@gmail.com",
+      "address": "VILL- JAVA, P.O- MAHATPUR, P.S- KOTWALI, DIST- NADIA, PIN- 741164",
+      "gst": "",
+      "balance": 0,
+      "type": "selling",
+      "id": "c1797082074271",
       "userId": "u1785069513601"
     }
   ],
@@ -1515,36 +1526,6 @@
       "userId": "u1785069513601"
     },
     {
-      "date": "2026-12-11T00:00:00.000Z",
-      "customerId": "c1796993606381",
-      "phone": "8695847826",
-      "billingAddress": "VILL- JAVA, P.O- MAHATPUR, P.S- KOTWALI, DIST- NADIA, PIN- 741164",
-      "stateOfSupply": "West Bengal",
-      "mechanicCharge": 0,
-      "labourCharge": 0,
-      "installationCharge": 0,
-      "serviceCharge": 0,
-      "otherCharges": 0,
-      "received": 150,
-      "balance": 0,
-      "items": [
-        {
-          "productId": "p1785072879876",
-          "qty": 1,
-          "unit": "pcs",
-          "price": 150,
-          "discount": 0,
-          "tax": 0,
-          "amount": 150
-        }
-      ],
-      "total": 150,
-      "paymentMode": "cash",
-      "taxMode": "exclusive",
-      "id": 1796993641363,
-      "userId": "u1785069513601"
-    },
-    {
       "date": "2026-12-12T00:00:00.000Z",
       "billingTime": "2026-12-12T04:30:20.048Z",
       "customerId": "c1785073645519",
@@ -1668,6 +1649,150 @@
         }
       ],
       "status": "Paid"
+    },
+    {
+      "date": "2026-12-12T00:00:00.000Z",
+      "billingTime": "2026-12-12T10:04:09.904Z",
+      "customerId": "c1797069705419",
+      "phone": "9002534571",
+      "billingAddress": "VILL- SANERPUKUR , P.O- NADIA BISHNUPUR , P.S- KOTWALI, DIST- NADIA, PIN- 741103",
+      "stateOfSupply": "West Bengal",
+      "mechanicCharge": 0,
+      "labourCharge": 0,
+      "installationCharge": 0,
+      "serviceCharge": 0,
+      "otherCharges": 0,
+      "customCharges": [],
+      "received": 0,
+      "balance": 65000,
+      "items": [
+        {
+          "productId": "p1785212253172",
+          "qty": 1,
+          "unit": "pcs",
+          "price": 65000,
+          "discount": 0,
+          "tax": 0,
+          "amount": 65000
+        }
+      ],
+      "total": 65000,
+      "paymentMode": "cash",
+      "taxMode": "inclusive",
+      "id": 1797069849904,
+      "userId": "u1785069513601",
+      "payments": [
+        {
+          "id": "pay1797070008811",
+          "date": "2026-12-12",
+          "amount": 65000,
+          "method": "cash",
+          "notes": ""
+        }
+      ],
+      "status": "Paid"
+    },
+    {
+      "date": "2026-12-12T00:00:00.000Z",
+      "billingTime": "2026-12-12T13:31:52.723Z",
+      "customerId": "c1797082074271",
+      "phone": "8545789584",
+      "billingAddress": "",
+      "stateOfSupply": "",
+      "mechanicCharge": 0,
+      "labourCharge": 0,
+      "installationCharge": 0,
+      "serviceCharge": 0,
+      "otherCharges": 0,
+      "customCharges": [],
+      "received": 0,
+      "balance": 700,
+      "items": [
+        {
+          "productId": "p1797050498664",
+          "qty": 2,
+          "unit": "pcs",
+          "price": 350,
+          "discount": 0,
+          "tax": 0,
+          "amount": 700
+        }
+      ],
+      "total": 700,
+      "paymentMode": "cash",
+      "taxMode": "exclusive",
+      "id": 1797082312723,
+      "userId": "u1785069513601"
+    },
+    {
+      "date": "2026-12-12T00:00:00.000Z",
+      "billingTime": "2026-12-12T13:39:05.690Z",
+      "customerId": "c1785072970727",
+      "phone": "7865862924",
+      "billingAddress": "",
+      "stateOfSupply": "",
+      "mechanicCharge": 0,
+      "labourCharge": 0,
+      "installationCharge": 0,
+      "serviceCharge": 0,
+      "otherCharges": 0,
+      "customCharges": [],
+      "received": 0,
+      "balance": 325000,
+      "items": [
+        {
+          "productId": "p1785212253172",
+          "qty": 5,
+          "unit": "pcs",
+          "price": 65000,
+          "discount": 0,
+          "tax": 0,
+          "amount": 325000
+        }
+      ],
+      "total": 260000,
+      "paymentMode": "cash",
+      "taxMode": "exclusive",
+      "id": 1797082745690,
+      "userId": "u1785069513601",
+      "payments": [
+        {
+          "id": "pay1797083034433",
+          "date": "2026-12-12",
+          "amount": 325000,
+          "method": "cash",
+          "notes": ""
+        }
+      ],
+      "status": "Paid",
+      "originalTotal": 325000,
+      "editHistory": [
+        {
+          "date": "2026-12-12T14:09:01.769Z",
+          "previousTotal": 325000,
+          "updatedTotal": 325000
+        }
+      ],
+      "lastEditedAt": "2026-12-12T14:09:01.769Z",
+      "returns": [
+        {
+          "id": "return-1797084573584",
+          "date": "2026-12-12T14:09:33.584Z",
+          "reason": "",
+          "total": 65000,
+          "items": [
+            {
+              "itemIndex": 0,
+              "productId": "p1785212253172",
+              "productName": "Laptop",
+              "qty": 1,
+              "unit": "pcs",
+              "price": 65000,
+              "amount": 65000
+            }
+          ]
+        }
+      ]
     }
   ],
   "purchases": [
@@ -1824,13 +1949,16 @@
   "expenses": [],
   "settings": [
     {
-      "id": "s1785069513604",
-      "userId": "u1785069513601",
       "requireGSTIN": false,
       "stopOnNegativeStock": true,
       "passcodeLock": false,
       "auditTrail": true,
-      "printTheme": "GST Theme 1"
+      "printTheme": "GST Theme 1",
+      "lowStockDefaultThreshold": 10,
+      "lowStockThresholds": {},
+      "lowStockReminderIntervalHours": 1,
+      "id": "s1785069513604",
+      "userId": "u1785069513601"
     },
     {
       "id": "s1785266417716",
@@ -1883,7 +2011,8 @@
       "role": "OWNER",
       "userId": "u1785069513601",
       "upiId": "bshuvojit566-3@okicici",
-      "upiPayeeName": "Shuvojit Biswas"
+      "upiPayeeName": "Shuvojit Biswas",
+      "lastSeenAt": "2026-12-12T14:08:39.997Z"
     },
     {
       "id": "u1785266417706",
