@@ -4,13 +4,13 @@ import { Search, Eye, Edit2, Trash2, Power } from 'lucide-react'
 import AdminSidebar from '../components/AdminSidebar'
 import AdminTopbar from '../components/AdminTopbar'
 import useStore from '../store/useStore'
+import DeleteConfirmModal from '../components/DeleteConfirmModal'
 
 export default function AdminUsers() {
   const fetchAllUsers = useStore(state => state.fetchAllUsers)
   const searchUsersAdmin = useStore(state => state.searchUsersAdmin)
   const updateUserStatus = useStore(state => state.updateUserStatusAdmin)
   const deleteUser = useStore(state => state.deleteUserAdmin)
-  const loading = useStore(state => state.loading)
   const navigate = useNavigate()
 
   const [users, setUsers] = useState([])
@@ -19,6 +19,9 @@ export default function AdminUsers() {
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, pages: 1 })
   const [selectedUsers, setSelectedUsers] = useState(new Set())
   const [filterStatus, setFilterStatus] = useState('all')
+  const [userToDelete, setUserToDelete] = useState(null)
+  const [deletingUser, setDeletingUser] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
   const itemsPerPage = 10
 
@@ -62,14 +65,19 @@ export default function AdminUsers() {
     }
   }
 
-  const handleDeleteUser = async (userId, userName) => {
-    if (window.confirm(`Are you sure you want to delete ${userName}'s account? This action cannot be undone.`)) {
-      try {
-        await deleteUser(userId)
-        loadUsers()
-      } catch (err) {
-        console.error('Failed to delete user:', err)
-      }
+  const handleDeleteUser = async () => {
+    if (!userToDelete || deletingUser) return
+    setDeletingUser(true)
+    setDeleteError('')
+    try {
+      await deleteUser(userToDelete.id)
+      setUserToDelete(null)
+      await loadUsers()
+    } catch (err) {
+      console.error('Failed to delete user:', err)
+      setDeleteError(err.message || 'Failed to delete user.')
+    } finally {
+      setDeletingUser(false)
     }
   }
 
@@ -92,6 +100,11 @@ export default function AdminUsers() {
             <h1 className="text-3xl font-bold text-slate-900">User Management</h1>
             <p className="text-slate-600 mt-1">View, manage, and control user accounts</p>
           </div>
+          {deleteError && (
+            <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+              {deleteError}
+            </div>
+          )}
 
           {/* Search and Filter Bar */}
           <div className="bg-white rounded-lg shadow p-4 mb-6 flex flex-col sm:flex-row gap-4 items-end">
@@ -178,7 +191,10 @@ export default function AdminUsers() {
                               <Power className="w-4 h-4" />
                             </button>
                             <button
-                              onClick={() => handleDeleteUser(user.id, user.fullName)}
+                              onClick={() => {
+                                setDeleteError('')
+                                setUserToDelete(user)
+                              }}
                               className="p-1 text-red-600 hover:bg-red-50 rounded transition-colors"
                               title="Delete Account"
                             >
@@ -224,6 +240,17 @@ export default function AdminUsers() {
           )}
         </main>
       </div>
+      <DeleteConfirmModal
+        isOpen={Boolean(userToDelete)}
+        title="Delete this account?"
+        description="Are you sure you want to permanently delete the account for"
+        itemName={userToDelete?.fullName}
+        confirmText="Delete account"
+        loading={deletingUser}
+        error={deleteError}
+        onCancel={() => setUserToDelete(null)}
+        onConfirm={handleDeleteUser}
+      />
     </div>
   )
 }

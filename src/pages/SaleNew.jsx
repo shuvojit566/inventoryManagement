@@ -124,6 +124,7 @@ export default function SaleNew() {
         products: store.products,
         customers: store.customers,
         businesses: store.businesses,
+        currentUser: store.currentUser,
       })
       printBill(formattedBill)
     }
@@ -830,6 +831,7 @@ export default function SaleNew() {
             products: store.products,
             customers: store.customers,
             businesses: store.businesses,
+            currentUser: store.currentUser,
           }}
         />
       )}

@@ -52,12 +52,18 @@ export default function Sidebar({ isOpen, onClose }) {
           })}
         </nav>
         <Link
-          to="/settings?tab=account"
+          to="/settings?tab=account#business-logo"
           onClick={onClose}
           className="workspace-sidebar-account workspace-sidebar-account-link"
-          aria-label="Open account information"
+          aria-label="Open business logo settings"
         >
-          <span className="workspace-account-avatar">{(currentUser?.fullName || currentUser?.businessName || 'U').charAt(0).toUpperCase()}</span>
+          <span className="workspace-account-avatar">
+            {currentUser?.logoUrl ? (
+              <img src={currentUser.logoUrl} alt="" className="h-full w-full rounded-full object-contain p-1" />
+            ) : (
+              (currentUser?.fullName || currentUser?.businessName || 'U').charAt(0).toUpperCase()
+            )}
+          </span>
           <div className="workspace-account-copy">
             <strong>{currentUser?.businessName || currentUser?.fullName || 'My workspace'}</strong>
             <span>{currentUser?.role === 'MANAGER' ? 'Manager account' : 'Business account'}</span>

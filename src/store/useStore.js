@@ -413,6 +413,16 @@ const useStore = create((set, get) => ({
     }
   },
 
+  deleteCustomer: async (id) => {
+    try {
+      await api.deleteCustomer(id)
+      set(state => ({ customers: state.customers.filter(customer => customer.id !== id) }))
+    } catch (err) {
+      set({ error: err.message })
+      throw err
+    }
+  },
+
   getCustomer: (id) => get().customers.find(c => c.id === id),
 
   addSale: async (sale) => {

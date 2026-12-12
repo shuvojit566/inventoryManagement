@@ -506,6 +506,7 @@ export default function Reports() {
       products: store.products,
       customers: store.customers,
       businesses: store.businesses,
+      currentUser: store.currentUser,
     })
     printBill(formattedBill)
   }
@@ -525,19 +526,18 @@ export default function Reports() {
       <div className="reports-page-heading">
         <div>
           <span className="reports-page-eyebrow">BUSINESS REPORTING</span>
-          <h1>Reports</h1>
+          <h1 className="reports-page-title">
+            Reports
+            <span className="reports-title-chart" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+            </span>
+          </h1>
           <p>Review transactions, balances, and business performance.</p>
         </div>
-        <button
-          type="button"
-          className={`reports-visual-entry ${reportType === 'charts' ? 'is-active' : ''}`}
-          onClick={() => setReportType('charts')}
-          aria-pressed={reportType === 'charts'}
-        >
-          <span className="reports-visual-entry-icon"><BarChart3 size={19} /></span>
-          <span><strong>Visual analytics</strong><small>Explore trends and revenue mix</small></span>
-          <ArrowRight size={17} />
-        </button>
       </div>
 
       <div className="bg-white border rounded-lg shadow-sm">
@@ -580,10 +580,6 @@ export default function Reports() {
               <Plus className="w-4 h-4" />
               Add Purchase
             </Link>
-            <button className="h-9 w-9 inline-flex items-center justify-center rounded-full bg-sky-50 text-sky-700">
-              <Plus className="w-4 h-4" />
-            </button>
-            <MoreVertical className="w-5 h-5 text-gray-500" />
           </div>
         </div>
 
@@ -618,7 +614,7 @@ export default function Reports() {
               </select>
             </div>
 
-            <div className="p-4 border-b">
+            <div className="reports-sales-overview p-4 border-b">
               <div className="w-full sm:w-80 rounded border border-purple-100 bg-purple-50/60 p-4">
                 <div className="flex items-start justify-between">
                   <div>
@@ -634,6 +630,16 @@ export default function Reports() {
                   <span>Balance: <b>{formatMoney(salesSummary.balance)}</b></span>
                 </div>
               </div>
+              <button
+                type="button"
+                className={`reports-visual-entry ${reportType === 'charts' ? 'is-active' : ''}`}
+                onClick={() => setReportType('charts')}
+                aria-pressed={reportType === 'charts'}
+              >
+                <span className="reports-visual-entry-icon"><BarChart3 size={19} /></span>
+                <span><strong>Visual analytics</strong><small>Explore trends and revenue mix</small></span>
+                <ArrowRight size={17} />
+              </button>
             </div>
 
             <div className="px-4 py-4">
@@ -764,6 +770,7 @@ export default function Reports() {
                 products: store.products,
                 customers: store.customers,
                 businesses: store.businesses,
+                currentUser: store.currentUser,
               }}
             />
           )}

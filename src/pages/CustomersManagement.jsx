@@ -3,6 +3,7 @@ import useStore from '../store/useStore'
 import { toNumber } from '../utils/math'
 import { sanitizePhoneInput, isValidPhoneNumber } from '../utils/phone'
 import { Trash2, Edit, Plus, AlertCircle } from 'lucide-react'
+import DeleteConfirmModal from '../components/DeleteConfirmModal'
 
 export default function CustomersManagement() {
   const store = useStore()
@@ -12,6 +13,8 @@ export default function CustomersManagement() {
   const [form, setForm] = useState({ name: '', phone: '', balance: 0, type: 'selling' })
   const [formErrors, setFormErrors] = useState({})
   const [message, setMessage] = useState(null)
+  const [customerToDelete, setCustomerToDelete] = useState(null)
+  const [deletingCustomer, setDeletingCustomer] = useState(false)
 
   const resetForm = () => {
     setForm({ name: '', phone: '', balance: 0, type: 'selling' })
@@ -62,14 +65,18 @@ export default function CustomersManagement() {
     setIsAdding(true)
   }
 
-  const handleDelete = async (id) => {
-    if (window.confirm('Are you sure you want to delete this customer?')) {
-      try {
-        setMessage({ type: 'success', text: 'Customer deleted successfully' })
-        setTimeout(() => setMessage(null), 2000)
-      } catch (err) {
-        setMessage({ type: 'error', text: err.message })
-      }
+  const handleDelete = async () => {
+    if (!customerToDelete || deletingCustomer) return
+    setDeletingCustomer(true)
+    try {
+      await store.deleteCustomer(customerToDelete.id)
+      setCustomerToDelete(null)
+      setMessage({ type: 'success', text: 'Party deleted successfully' })
+      setTimeout(() => setMessage(null), 2000)
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message })
+    } finally {
+      setDeletingCustomer(false)
     }
   }
 
@@ -313,7 +320,9 @@ export default function CustomersManagement() {
                           <Edit className="w-4 h-4" />
                         </button>
                         <button
-                          onClick={() => handleDelete(customer.id)}
+                          type="button"
+                          onClick={() => setCustomerToDelete(customer)}
+                          aria-label={`Delete ${customer.name}`}
                           className="text-red-600 hover:text-red-900 transition"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -327,6 +336,18 @@ export default function CustomersManagement() {
           </tbody>
         </table></div>
       </div>
+
+      <DeleteConfirmModal
+        isOpen={Boolean(customerToDelete)}
+        title="Delete this party?"
+        description="Are you sure you want to delete"
+        itemName={customerToDelete?.name}
+        confirmText="Delete party"
+        loading={deletingCustomer}
+        error={message?.type === 'error' ? message.text : ''}
+        onCancel={() => setCustomerToDelete(null)}
+        onConfirm={handleDelete}
+      />
 
       {/* Stats */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

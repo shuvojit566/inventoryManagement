@@ -36,6 +36,13 @@ export default function BillTemplate({ sale, customer, items, business }) {
     <div className="w-full max-w-2xl mx-auto p-8 bg-white print:p-0 print:max-w-none">
       {/* Header */}
       <div className="border-b-2 border-black pb-4 mb-6 text-center">
+        {business?.logoUrl && (
+          <img
+            src={business.logoUrl}
+            alt="Business logo"
+            className="mx-auto mb-2 h-[72px] w-[140px] rounded-full object-contain"
+          />
+        )}
         <h1 className="text-2xl font-bold">{business?.name || 'INVOICE'}</h1>
         {business?.address && <p className="text-xs text-gray-600 mt-1">{business.address}</p>}
         {business?.phone && <p className="text-xs text-gray-600">{business.phone}</p>}

@@ -36,6 +36,32 @@ export function retrieveBillFromToken(token) {
   return billData ? JSON.parse(billData) : null
 }
 
+export function getBusinessLogoUrl(business, currentUser) {
+  const logoUrl = business?.logoUrl || currentUser?.logoUrl || ''
+  const isImageDataUrl = /^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/]+=*$/i.test(logoUrl)
+  if (isImageDataUrl) return logoUrl
+
+  try {
+    const parsedUrl = new URL(logoUrl)
+    return parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:' ? parsedUrl.href : ''
+  } catch {
+    return ''
+  }
+}
+
+export function getBusinessDetails(storeData = {}) {
+  const storedBusiness = storeData.businesses?.[0] || {}
+  const currentUser = storeData.currentUser || {}
+  return {
+    ...storedBusiness,
+    name: storedBusiness.name || currentUser.businessName,
+    address: storedBusiness.address || currentUser.businessAddress,
+    phone: storedBusiness.phone || currentUser.phone,
+    gst: storedBusiness.gst || currentUser.gstNumber,
+    logoUrl: getBusinessLogoUrl(storedBusiness, currentUser),
+  }
+}
+
 /**
  * Generate shareable bill URL
  */
@@ -53,7 +79,7 @@ export function formatBillForShare(sale, storeData) {
   const isPurchase = Boolean(sale.supplierId && !sale.customerId)
   const partyId = isPurchase ? sale.supplierId : sale.customerId
   const customer = storeData.customers.find(c => c.id === partyId)
-  const business = storeData.businesses?.[0] || {}
+  const business = getBusinessDetails(storeData)
 
   const items = (Array.isArray(sale.items) ? sale.items : []).map(item => {
     const product = storeData.products.find(p => p.id === item.productId)
@@ -135,6 +161,7 @@ export function generateBillHTML(formattedBill) {
         .container { max-width: 800px; margin: 0 auto; padding: 20px; }
         .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #000; padding-bottom: 15px; }
         .business-name { font-size: 18px; font-weight: bold; margin-bottom: 5px; }
+        .business-logo { display: block; width: 140px; height: 72px; border-radius: 50%; object-fit: contain; margin: 0 auto 8px; }
         .business-info { font-size: 10px; color: #666; }
         .invoice-title { font-size: 14px; font-weight: bold; margin-top: 10px; }
         .invoice-details { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 15px 0; font-size: 11px; }
@@ -157,6 +184,7 @@ export function generateBillHTML(formattedBill) {
     <body>
       <div class="container">
         <div class="header">
+          ${business.logoUrl ? `<img class="business-logo" src="${escapeHtml(business.logoUrl)}" alt="Business logo">` : ''}
           <div class="business-name">${business.name || 'Invoice'}</div>
           <div class="business-info">
             ${business.address ? `<div>${business.address}</div>` : ''}

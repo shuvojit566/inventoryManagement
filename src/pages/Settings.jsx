@@ -1,13 +1,76 @@
 import React, { useEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import SettingsPanel from '../components/SettingsPanel'
 import DeleteAccountModal from '../components/DeleteAccountModal'
 import useStore from '../store/useStore'
 import { toNumber } from '../utils/math'
-import { Settings as SettingsIcon, Package, Users, IndianRupee, Trash2 } from 'lucide-react'
+import { Settings as SettingsIcon, Package, Users, IndianRupee, Trash2, Upload, X } from 'lucide-react'
+
+const MAX_LOGO_FILE_SIZE = 5 * 1024 * 1024
+const MAX_LOGO_DATA_SIZE = 64 * 1024
+
+function encodeBlobAsDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result)
+    reader.onerror = () => reject(new Error('Could not read the business logo.'))
+    reader.readAsDataURL(blob)
+  })
+}
+
+async function compressBusinessLogo(file) {
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+    throw new Error('Choose a PNG, JPEG, or WebP image.')
+  }
+  if (file.size > MAX_LOGO_FILE_SIZE) {
+    throw new Error('The image must be smaller than 5 MB.')
+  }
+
+  const imageUrl = URL.createObjectURL(file)
+  try {
+    const image = new Image()
+    image.src = imageUrl
+    await new Promise((resolve, reject) => {
+      image.onload = resolve
+      image.onerror = () => reject(new Error('Could not load the selected image.'))
+    })
+
+    const canvas = document.createElement('canvas')
+    const maxDimension = 512
+    const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight))
+    let width = Math.max(1, Math.round(image.naturalWidth * scale))
+    let height = Math.max(1, Math.round(image.naturalHeight * scale))
+
+    for (let resize = 0; resize < 4; resize += 1) {
+      canvas.width = width
+      canvas.height = height
+      const context = canvas.getContext('2d')
+      if (!context) throw new Error('Image processing is unavailable in this browser.')
+      context.drawImage(image, 0, 0, width, height)
+
+      for (const quality of [0.82, 0.68, 0.54, 0.4]) {
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', quality))
+        if (!blob || blob.type !== 'image/webp') {
+          throw new Error('This browser cannot process the image. Try another browser.')
+        }
+        if (blob.size <= MAX_LOGO_DATA_SIZE) {
+          return await encodeBlobAsDataUrl(blob)
+        }
+      }
+
+      width = Math.max(1, Math.round(width * 0.75))
+      height = Math.max(1, Math.round(height * 0.75))
+    }
+
+    throw new Error('Could not compress this image enough. Try a simpler or smaller logo.')
+  } finally {
+    URL.revokeObjectURL(imageUrl)
+  }
+}
 
 export default function Settings() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedTab = searchParams.get('tab')
   const [activeTab, setActiveTab] = useState(() => requestedTab === 'account' ? 'account' : 'general')
@@ -16,8 +79,19 @@ export default function Settings() {
   const [managerFeedback, setManagerFeedback] = useState({ type: '', message: '' })
   const [isCreatingManager, setIsCreatingManager] = useState(false)
   const [managers, setManagers] = useState([])
+  const [logoDraft, setLogoDraft] = useState('')
+  const [logoMessage, setLogoMessage] = useState(null)
+  const [logoSaving, setLogoSaving] = useState(false)
+  const [logoProcessing, setLogoProcessing] = useState(false)
+  const logoInputRef = React.useRef(null)
   const store = useStore()
   const isOwner = store.currentUser?.role === 'OWNER'
+  const savedLogo = store.currentUser?.logoUrl || ''
+  const logoChanged = logoDraft !== savedLogo
+
+  useEffect(() => {
+    setLogoDraft(savedLogo)
+  }, [store.currentUser?.id, savedLogo])
 
   const userData = {
     products: store.products.length,
@@ -81,6 +155,35 @@ export default function Settings() {
     }
   }
 
+  const handleLogoFileChange = async event => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+
+    setLogoMessage(null)
+    setLogoProcessing(true)
+    try {
+      setLogoDraft(await compressBusinessLogo(file))
+    } catch (error) {
+      setLogoMessage({ type: 'error', text: error.message })
+    } finally {
+      setLogoProcessing(false)
+    }
+  }
+
+  const handleSaveLogo = async () => {
+    setLogoSaving(true)
+    setLogoMessage(null)
+    try {
+      await store.updateProfile({ logoUrl: logoDraft })
+      setLogoMessage({ type: 'success', text: logoDraft ? 'Business logo saved.' : 'Business logo removed.' })
+    } catch (error) {
+      setLogoMessage({ type: 'error', text: error.message || 'Could not save the business logo.' })
+    } finally {
+      setLogoSaving(false)
+    }
+  }
+
   const loadManagers = async () => {
     if (!store.currentUser?.id) return
     try {
@@ -114,6 +217,14 @@ export default function Settings() {
       setActiveTab('account')
     }
   }, [requestedTab])
+
+  useEffect(() => {
+    if (activeTab !== 'account' || location.hash !== '#business-logo') return
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById('business-logo')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [activeTab, location.hash])
 
   return (
     <div className="space-y-6">
@@ -238,6 +349,70 @@ export default function Settings() {
               </div>
             </div>
           </div>
+
+          {isOwner && (
+            <section id="business-logo" className="scroll-mt-24 bg-white border rounded-lg p-4">
+              <h3 className="text-sm font-semibold text-gray-900">Business logo</h3>
+              <p className="mt-1 mb-4 text-xs text-gray-600">
+                Add a logo for your business. It will appear on bills and invoices.
+              </p>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                <div className="flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-full border border-dashed border-gray-300 bg-gray-50">
+                  {logoDraft ? (
+                    <img src={logoDraft} alt="Business logo preview" className="h-full w-full object-contain p-2" />
+                  ) : (
+                    <span className="px-2 text-center text-xs text-gray-400">No logo selected</span>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    ref={logoInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={handleLogoFileChange}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => logoInputRef.current?.click()}
+                    disabled={logoProcessing || logoSaving}
+                    className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                  >
+                    <Upload className="h-4 w-4" />
+                    {logoProcessing ? 'Preparing image...' : 'Choose image'}
+                  </button>
+                  {logoDraft && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLogoDraft('')
+                        setLogoMessage(null)
+                      }}
+                      disabled={logoProcessing || logoSaving}
+                      className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+                    >
+                      <X className="h-4 w-4" />
+                      Remove
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleSaveLogo}
+                    disabled={!logoChanged || logoProcessing || logoSaving}
+                    className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700 disabled:cursor-not-allowed disabled:bg-gray-400"
+                  >
+                    {logoSaving ? 'Saving...' : 'Save logo'}
+                  </button>
+                </div>
+              </div>
+              {logoMessage && (
+                <p className={`mt-3 text-sm ${logoMessage.type === 'error' ? 'text-red-700' : 'text-emerald-700'}`} role="status">
+                  {logoMessage.text}
+                </p>
+              )}
+              <p className="mt-2 text-xs text-gray-500">PNG, JPEG, or WebP; up to 5 MB. Images are optimized before saving.</p>
+            </section>
+          )}
 
           {isOwner && (
             <div className="bg-white border rounded-lg p-4">

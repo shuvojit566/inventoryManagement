@@ -251,6 +251,13 @@ export default function Topbar({ onOpenMenu }) {
           <Clock className="w-4 h-4 text-gray-500" />
           <span>{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
         </div>
+        {currentUser?.logoUrl && (
+          <img
+            src={currentUser.logoUrl}
+            alt={`${currentUser.businessName || 'Business'} logo`}
+            className="h-7 w-10 shrink-0 rounded-full border border-slate-200 bg-white object-contain p-0.5"
+          />
+        )}
         <div className="min-w-0 max-w-[100px] text-right sm:max-w-[170px] xl:max-w-none xl:text-left">
           <span className="hidden text-gray-500 xl:inline">Account:</span>
           <span title={accountName} className="ml-1 block truncate text-[10px] font-semibold text-gray-900 sm:text-xs xl:inline">

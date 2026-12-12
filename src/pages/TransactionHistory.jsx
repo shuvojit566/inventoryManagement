@@ -6,6 +6,7 @@ import * as XLSX from 'xlsx'
 import useStore from '../store/useStore'
 import { toNumber } from '../utils/math'
 import BillShareModal from '../components/BillShareModal'
+import DeleteConfirmModal from '../components/DeleteConfirmModal'
 
 const PAGE_SIZES = [10, 20, 50]
 
@@ -290,7 +291,7 @@ export default function TransactionHistory({ type }) {
         <style>
           body { font-family: Arial, Helvetica, sans-serif; color:#222; padding:20px }
           .header { display:flex; align-items:center; justify-content:space-between }
-          .logo { max-width:120px; max-height:60px }
+          .logo { width:120px; height:60px; border-radius:50%; object-fit:contain }
           .invoice-meta { text-align:right }
           table { width:100%; border-collapse:collapse; margin-top:12px }
           th { background:#f7f7f7; padding:8px; border:1px solid #ddd; text-align:left }
@@ -555,21 +556,17 @@ export default function TransactionHistory({ type }) {
         </div>
       )}
 
-      {/* Confirm Delete Modal */}
-      {confirmDelete && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md bg-white rounded-lg shadow-xl overflow-hidden">
-            <div className="p-5">
-              <h4 className="text-lg font-semibold">Confirm Delete</h4>
-              <p className="text-sm text-slate-600 mt-2">Are you sure you want to delete invoice <strong>{confirmDelete.invoice}</strong>?</p>
-              <div className="flex items-center justify-end gap-2 mt-4">
-                <button onClick={() => setConfirmDelete(null)} className="px-3 py-2 border rounded text-sm">Cancel</button>
-                <button onClick={() => handleDelete(confirmDelete)} className="px-3 py-2 bg-red-600 text-white rounded text-sm hover:bg-red-700">Delete</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <DeleteConfirmModal
+        isOpen={Boolean(confirmDelete)}
+        title={`Delete this ${isSales ? 'sale' : 'purchase'}?`}
+        description={`Are you sure you want to delete ${isSales ? 'invoice' : 'purchase'} `}
+        itemName={confirmDelete?.invoice}
+        confirmText={`Delete ${isSales ? 'sale' : 'purchase'}`}
+        loading={deleteLoading}
+        error={message?.type === 'error' ? message.text : ''}
+        onCancel={() => setConfirmDelete(null)}
+        onConfirm={() => handleDelete(confirmDelete)}
+      />
 
       <div ref={tableRef} className="bg-white border rounded-lg overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
@@ -1052,6 +1049,7 @@ export default function TransactionHistory({ type }) {
             products: store.products,
             customers: store.customers,
             businesses: store.businesses,
+            currentUser: store.currentUser,
           }}
         />
       )}

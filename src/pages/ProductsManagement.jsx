@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import useStore from '../store/useStore'
 import { toNumber } from '../utils/math'
 import { Trash2, Edit, Plus, AlertCircle } from 'lucide-react'
+import DeleteConfirmModal from '../components/DeleteConfirmModal'
 
 export default function ProductsManagement() {
   const store = useStore()
@@ -9,6 +10,8 @@ export default function ProductsManagement() {
   const [editId, setEditId] = useState(null)
   const [form, setForm] = useState({ name: '', hsn: '', purchasePrice: '', sellingPrice: '', stock: '' })
   const [message, setMessage] = useState(null)
+  const [productToDelete, setProductToDelete] = useState(null)
+  const [deletingProduct, setDeletingProduct] = useState(false)
 
   const resetForm = () => {
     setForm({ name: '', hsn: '', purchasePrice: '', sellingPrice: '', stock: '' })
@@ -64,15 +67,19 @@ export default function ProductsManagement() {
     setIsAdding(true)
   }
 
-  const handleDelete = async (id) => {
-    if (window.confirm('Are you sure you want to delete this product?')) {
-      try {
-        await store.deleteProduct(id)
-        setMessage({ type: 'success', text: 'Product deleted successfully' })
-        setTimeout(() => setMessage(null), 2000)
-      } catch (err) {
-        setMessage({ type: 'error', text: err.message })
-      }
+  const handleDelete = async () => {
+    if (!productToDelete || deletingProduct) return
+
+    setDeletingProduct(true)
+    try {
+      await store.deleteProduct(productToDelete.id)
+      setProductToDelete(null)
+      setMessage({ type: 'success', text: 'Product deleted successfully' })
+      setTimeout(() => setMessage(null), 2000)
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message })
+    } finally {
+      setDeletingProduct(false)
     }
   }
 
@@ -237,7 +244,9 @@ export default function ProductsManagement() {
                         <Edit className="w-4 h-4" />
                       </button>
                       <button
-                        onClick={() => handleDelete(product.id)}
+                        type="button"
+                        onClick={() => setProductToDelete(product)}
+                        aria-label={`Delete ${product.name}`}
                         className="text-red-600 hover:text-red-900 transition"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -250,6 +259,18 @@ export default function ProductsManagement() {
           </tbody>
         </table></div>
       </div>
+
+      <DeleteConfirmModal
+        isOpen={Boolean(productToDelete)}
+        title="Delete this product?"
+        description="Are you sure you want to delete"
+        itemName={productToDelete?.name}
+        confirmText="Delete product"
+        loading={deletingProduct}
+        error={message?.type === 'error' ? message.text : ''}
+        onCancel={() => setProductToDelete(null)}
+        onConfirm={handleDelete}
+      />
 
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">

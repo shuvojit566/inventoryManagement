@@ -210,6 +210,10 @@ export async function updateCustomer(id, customer) {
   })
 }
 
+export async function deleteCustomer(id) {
+  return request(`/customers/${id}`, { method: 'DELETE' })
+}
+
 export async function fetchSales(userId) {
   return request(`/sales${buildQuery({ userId })}`)
 }

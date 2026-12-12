@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { Download, Printer, ArrowLeft } from 'lucide-react'
 import BillTemplate from '../components/BillTemplate'
-import { retrieveBillFromToken, printBill, formatBillForShare } from '../utils/billShare'
+import { retrieveBillFromToken, printBill, formatBillForShare, getBusinessDetails } from '../utils/billShare'
 
 function getDocumentNumber(id, isPurchase) {
   const prefix = isPurchase ? 'PUR-' : 'INV-'
@@ -57,7 +57,7 @@ export default function BillView() {
       const documentNumber = getDocumentNumber(bill.id, isPurchase)
       const partyId = isPurchase ? bill.supplierId : bill.customerId
       const customer = bill.storeData?.customers?.find(c => c.id === partyId)
-      const business = bill.storeData?.businesses?.[0] || {}
+      const business = getBusinessDetails(bill.storeData)
       const items = (Array.isArray(bill.items) ? bill.items : []).map(item => ({
         ...item,
         productName: bill.storeData?.products?.find(p => p.id === item.productId)?.name || 'Unknown',
@@ -74,6 +74,7 @@ export default function BillView() {
             .container { max-width: 800px; margin: 0 auto; padding: 20px; }
             .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 15px; margin-bottom: 20px; }
             .header h1 { font-size: 18px; margin-bottom: 5px; }
+            .business-logo { display: block; width: 140px; height: 72px; border-radius: 50%; object-fit: contain; margin: 0 auto 8px; }
             .header p { font-size: 10px; color: #666; }
             .title { font-size: 14px; font-weight: bold; margin-top: 10px; }
             .details { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 15px 0; font-size: 11px; }
@@ -90,6 +91,7 @@ export default function BillView() {
         <body>
           <div class="container">
             <div class="header">
+              ${business.logoUrl ? `<img src="${business.logoUrl}" class="business-logo" alt="Business logo">` : ''}
               <h1>${business.name || 'INVOICE'}</h1>
               ${business.address ? `<p>${business.address}</p>` : ''}
               ${business.phone ? `<p>Phone: ${business.phone}</p>` : ''}
@@ -189,7 +191,7 @@ export default function BillView() {
   const documentNumber = getDocumentNumber(bill.id, isPurchase)
   const partyId = isPurchase ? bill.supplierId : bill.customerId
   const customer = bill.storeData?.customers?.find(c => c.id === partyId)
-  const business = bill.storeData?.businesses?.[0] || {}
+  const business = getBusinessDetails(bill.storeData)
   const items = (Array.isArray(bill.items) ? bill.items : []).map(item => ({
     ...item,
     productName: bill.storeData?.products?.find(p => p.id === item.productId)?.name || 'Unknown',

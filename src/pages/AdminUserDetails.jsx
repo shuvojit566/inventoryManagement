@@ -4,6 +4,7 @@ import { ArrowLeft, Mail, Phone, MapPin, Building2, Calendar, Power, Trash2, Key
 import AdminSidebar from '../components/AdminSidebar'
 import AdminTopbar from '../components/AdminTopbar'
 import useStore from '../store/useStore'
+import DeleteConfirmModal from '../components/DeleteConfirmModal'
 
 export default function AdminUserDetails() {
   const { userId } = useParams()
@@ -18,6 +19,8 @@ export default function AdminUserDetails() {
   const [tempPassword, setTempPassword] = useState(null)
   const [error, setError] = useState(null)
   const [success, setSuccess] = useState(null)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [deletingUser, setDeletingUser] = useState(false)
 
   useEffect(() => {
     loadUserDetails()
@@ -58,16 +61,19 @@ export default function AdminUserDetails() {
   }
 
   const handleDeleteUser = async () => {
-    if (window.confirm(`Are you sure you want to delete ${user?.fullName}'s account? This action cannot be undone and will delete all associated data.`)) {
-      setError(null)
-      setSuccess(null)
-      try {
-        await deleteUser(userId)
-        setSuccess('User deleted successfully. Redirecting...')
-        setTimeout(() => navigate('/admin/users'), 2000)
-      } catch (err) {
-        setError(err.message)
-      }
+    if (deletingUser) return
+    setError(null)
+    setSuccess(null)
+    setDeletingUser(true)
+    try {
+      await deleteUser(userId)
+      setShowDeleteConfirm(false)
+      setSuccess('User deleted successfully. Redirecting...')
+      setTimeout(() => navigate('/admin/users'), 2000)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setDeletingUser(false)
     }
   }
 
@@ -264,7 +270,7 @@ export default function AdminUserDetails() {
                   Reset Password
                 </button>
                 <button
-                  onClick={handleDeleteUser}
+                  onClick={() => setShowDeleteConfirm(true)}
                   disabled={loading}
                   className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-red-100 text-red-700 hover:bg-red-200 disabled:opacity-50 transition-colors text-sm font-medium"
                 >
@@ -276,6 +282,17 @@ export default function AdminUserDetails() {
           </div>
         </main>
       </div>
+      <DeleteConfirmModal
+        isOpen={showDeleteConfirm}
+        title="Delete this account?"
+        description="Are you sure you want to permanently delete the account for"
+        itemName={user.fullName}
+        confirmText="Delete account"
+        loading={deletingUser}
+        error={error}
+        onCancel={() => setShowDeleteConfirm(false)}
+        onConfirm={handleDeleteUser}
+      />
     </div>
   )
 }
